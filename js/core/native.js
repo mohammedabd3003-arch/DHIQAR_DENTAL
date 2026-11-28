@@ -1,3 +1,4 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // طبقة التوافق مع تطبيق الموبايل (Capacitor). على الويب: كل دالة هنا تُرجع السلوك القديم حرفياً.
 // لا تستورد شيئاً من ملفات المشروع (تجنباً للاستيراد الدائري). الإضافات تُستدعى عبر جسر Capacitor بلا أداة بناء.
 const Cap = window.Capacitor;
@@ -67,7 +68,7 @@ export async function openExternal(href) {
 export function statusBar(theme) {
   const B = plugin('StatusBar'); if (!B) return;
   B.setStyle({ style: theme === 'light' ? 'LIGHT' : 'DARK' }).catch(() => { });
-  if (platform === 'android') B.setBackgroundColor({ color: theme === 'light' ? '#F7F3EA' : '#06141E' }).catch(() => { });
+  if (platform === 'android') B.setBackgroundColor({ color: theme === 'light' ? '#F6F5F0' : '#0E161C' }).catch(() => { });
 }
 
 /* ---------- التهيئة داخل التطبيق فقط ---------- */

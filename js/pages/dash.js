@@ -1,4 +1,5 @@
-// لوحة الطبيب
+// DR.UR © 2026 — جميع الحقوق محفوظة.
+// لوحة الطبيب (DR.UR Doctors): قبل الاعتماد تظهر حالة الطلب وملفي والمستندات فقط؛ الصلاحيات الفعلية تفرضها قاعدة البيانات
 import { $, $$, esc, DAYS, fmt, hm, fullWhen, dayLabel, todayBG, isoDay, localToISO, isoToLocal, toast, errMsg, setApp, setMeta, wrapMsg, confirm2, bars, copy, share, pageUrl, docHref, openModal, closeModal, ago, hasLoc, store } from '../core/util.js';
 import { S, STATUS, BSTATUS } from '../core/state.js';
 import { IC, IX, IB, ZIG, emptyBox, safeImg } from '../core/art.js';
@@ -6,18 +7,31 @@ import { avatar, nm, initial, stars } from '../components/doctor.js';
 import { compress, checkImage, checkDoc } from '../core/media.js';
 import { loadLeaflet, baseMap, docIcon, getGPS, CENTER, killMaps, loadScript } from '../core/maps.js';
 import { isNative, saveImage, LIB } from '../core/native.js';
+import { joinSteps } from './welcome.js';
 
+const PRE = [['home', 'حالة الطلب'], ['profile', 'ملفي'], ['verify', 'المستندات'], ['account', 'الحساب']];
 const TABS = [['home', 'الرئيسية'], ['bookings', 'المواعيد'], ['cases', 'حالاتي'], ['profile', 'ملفي'], ['verify', 'التوثيق'], ['stats', 'الإحصائيات'], ['reviews', 'التقييمات'], ['qr', 'بطاقة QR'], ['account', 'الحساب']];
 
 export async function pageDash(tabArg, refreshUser) {
   if (!S.me) { location.hash = '#/login'; return; }
   setMeta('لوحة الطبيب'); setApp(wrapMsg('جارٍ تحميل لوحتك…'));
   let d = await S.api.getDoctor(S.me.id, true); const has = !!d; d = d || {};
+  // حساب مراجع: لا تُعرض أدوات الطبيب إلا إذا اختار «أنا طبيب»
+  if (!has && S.role === 'patient' && store.get('drur_path', '') !== 'doctor') {
+    setMeta('حسابي');
+    setApp(`<section class="band"><div class="wrap" style="max-width:640px"><div class="box" style="display:grid;gap:12px"><h1 style="font-size:24px">حسابك حساب مراجع</h1>
+      <p style="color:var(--muted)">تقدر تتابع حجوزاتك وتقيّم مواعيدك. إذا كنت طبيب أسنان، قدّم طلب انضمام من نفس الحساب، وتبقى صلاحيات الطبيب مغلقة حتى تعتمدك الإدارة.</p>
+      <div class="acts" style="margin:0"><a class="btn pri" href="#/my">حجوزاتي</a><button class="btn" id="asdoc">أنا طبيب: قدّم طلب انضمام</button><button class="btn del" id="out">خروج</button></div></div></div></section>`);
+    $('#asdoc').onclick = () => { store.set('drur_path', 'doctor'); pageDash(tabArg, refreshUser); };
+    $('#out').onclick = async () => { await S.api.signOut(); await refreshUser(); location.hash = '#/'; };
+    return;
+  }
+  const ok = has && d.status === 'approved', T = ok ? TABS : has ? PRE : [['profile', 'ملفي'], ['account', 'الحساب']];
   const banner = has ? `<div class="banner ${d.status}">${{ pending: 'طلبك قيد المراجعة. صفحتك لن تظهر للناس حتى الموافقة، ويمكنك تجهيز حالاتك وتقديم طلب التوثيق الآن.', approved: 'صفحتك منشورة ويراها المرضى.', rejected: 'لم تتم الموافقة على صفحتك. راجع بياناتك أو تواصل مع الإدارة.', suspended: 'صفحتك موقوفة مؤقتاً من الإدارة.' }[d.status]}</div>` : '<div class="banner pending">أكمل بياناتك وأرسلها للإدارة لتظهر صفحتك في الدليل.</div>';
-  const tab = has ? (tabArg && TABS.some(t => t[0] === tabArg) ? tabArg : S.tab.dash || 'home') : 'profile';
-  setApp(`<section class="band" style="padding-bottom:0"><div class="wrap"><div class="sec-head"><div style="display:flex;gap:14px;align-items:center">${has ? avatar(d, 'sm') : ''}<div><h1 style="font-size:26px">${has ? nm(d) : 'إنشاء صفحة طبيب'}</h1><p dir="ltr" style="text-align:right;margin:2px 0 0">${esc(S.me.email)}</p></div></div>
-    <div class="acts" style="margin:0">${has ? `<a class="btn" href="${docHref(d)}">عرض صفحتي</a>` : ''}<button class="btn" id="out">خروج</button></div></div>${banner}</div></section>
-  <nav class="tabs scroll" role="tablist">${(has ? TABS : [['profile', 'ملفي'], ['account', 'الحساب']]).map(([k, t]) => `<button data-t="${k}" role="tab">${t}</button>`).join('')}</nav>
+  const tab = has ? (tabArg && T.some(t => t[0] === tabArg) ? tabArg : T.some(t => t[0] === S.tab.dash) ? S.tab.dash : 'home') : 'profile';
+  setApp(`<section class="band" style="padding-bottom:0"><div class="wrap"><div class="sec-head"><div style="display:flex;gap:14px;align-items:center">${has ? avatar(d, 'sm') : ''}<div><h1 style="font-size:26px">${has ? nm(d) : 'طلب الانضمام كطبيب'}</h1><p dir="ltr" style="text-align:right;margin:2px 0 0">${esc(S.me.email)}</p></div></div>
+    <div class="acts" style="margin:0">${has ? `<a class="btn" href="${docHref(d)}">عرض صفحتي</a>` : ''}<button class="btn" id="out">خروج</button></div></div>${has ? '' : joinSteps(1)}${banner}</div></section>
+  <nav class="tabs scroll" role="tablist">${T.map(([k, t]) => `<button data-t="${k}" role="tab">${t}</button>`).join('')}</nav>
   <section class="band"><div class="wrap" id="dc"></div></section>`);
   $('#out').onclick = async () => { await S.api.signOut(); await refreshUser(); location.hash = '#/'; };
   const go = t => { killMaps(); S.tab.dash = t; $$('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-selected', b.dataset.t === t); }); ({ home, bookings, cases, profile, verify, stats, reviews, qr, account })[t](d, has, refreshUser); };
@@ -26,15 +40,31 @@ export async function pageDash(tabArg, refreshUser) {
 
 /* ---------- الرئيسية ---------- */
 async function home(d) {
-  const c = $('#dc'); c.innerHTML = skelTiles();
+  const c = $('#dc'); if (d.status !== 'approved') return application(d); c.innerHTML = skelTiles();
   const [st, bk, vr] = await Promise.all([S.api.stats(30).catch(() => []), S.api.doctorBookings(new Date(Date.now() - 864e5).toISOString()).catch(() => []), S.api.myVerifications().catch(() => [])]);
   const sum = k => st.reduce((a, r) => a + (r[k] || 0), 0), pend = bk.filter(b => b.status === 'pending'), next = bk.filter(b => b.status === 'confirmed' && new Date(b.start_at) > new Date()).slice(0, 3);
   const v = vr[0];
-  c.innerHTML = `<div class="tiles"><div class="tile"><b>${sum('views')}</b><span>زيارة للملف (30 يوماً)</span></div><div class="tile"><b>${sum('wa')}</b><span>نقرات واتساب</span></div><div class="tile"><b>${sum('calls')}</b><span>اتصالات</span></div><div class="tile"><b>${pend.length}</b><span>طلب حجز جديد</span></div><div class="tile"><b>${d.case_count || 0}</b><span>حالة منشورة</span></div><div class="tile"><b>${d.review_count ? (+d.avg_rating).toFixed(1) : '—'}</b><span>متوسط التقييم (${d.review_count || 0})</span></div></div>
+  c.innerHTML = `<div class="hello"><div><h2>أهلاً بك ${esc(d.title || 'دكتور')} ${esc(d.name)}</h2><p>يسعدنا وجودك في DR.UR.</p></div><a class="btn sm" href="${docHref(d)}">معاينة ملفي كما يراه المراجعون</a></div>
+  <div class="tiles"><div class="tile"><b>${sum('views')}</b><span>زيارة للملف (30 يوماً)</span></div><div class="tile"><b>${sum('wa')}</b><span>نقرات واتساب</span></div><div class="tile"><b>${sum('calls')}</b><span>اتصالات</span></div><div class="tile"><b>${pend.length}</b><span>طلب حجز جديد</span></div><div class="tile"><b>${d.case_count || 0}</b><span>حالة منشورة</span></div><div class="tile"><b>${d.review_count ? (+d.avg_rating).toFixed(1) : '—'}</b><span>متوسط التقييم (${d.review_count || 0})</span></div></div>
   <div class="info">
     <div class="box"><h3>التوثيق</h3><p>${d.verified ? '✓ حسابك موثّق' : v ? { pending: 'طلبك قيد المراجعة', needs_info: 'الإدارة تطلب مستندات إضافية', rejected: 'رُفض الطلب الأخير', approved: 'موثّق' }[v.status] : 'لم تقدّم طلب توثيق بعد'}</p>${d.verified ? '' : '<button class="btn sm" style="margin-top:10px" data-go="verify">إدارة التوثيق</button>'}</div>
     <div class="box"><h3>المواعيد القادمة</h3>${next.length ? next.map(b => `<p style="margin:4px 0">${fullWhen(b.start_at)} — ${esc(b.patient_name)}</p>`).join('') : `<p class="hint">${d.booking_enabled ? 'لا مواعيد مؤكدة قادمة.' : 'الحجز الداخلي غير مفعّل.'}</p>`}<button class="btn sm" style="margin-top:10px" data-go="bookings">${d.booking_enabled ? 'إدارة المواعيد' : 'تفعيل الحجز'}</button></div>
     <div class="box"><h3>اكتمال الملف</h3>${completeness(d)}</div></div>`;
+  c.querySelectorAll('[data-go]').forEach(b => b.onclick = () => $(`.tabs button[data-t="${b.dataset.go}"]`).click());
+}
+/* ---------- حالة طلب الانضمام (قبل الاعتماد) ---------- */
+async function application(d) {
+  const c = $('#dc'); const vr = await S.api.myVerifications().catch(() => []), v = vr[0];
+  const docsOk = v && ['pending', 'needs_info', 'approved'].includes(v.status), rej = d.status === 'rejected', sus = d.status === 'suspended';
+  const step = rej || sus ? 4 : docsOk ? 4 : 2;
+  c.innerHTML = `${joinSteps(step)}<div class="dash"><div class="box"><h3 style="margin-bottom:14px">حالة طلبك</h3><ol class="timeline">
+    <li class="done"><div><b>أُنشئ الحساب</b><span>${esc(S.me.email)}</span></div></li>
+    <li class="done"><div><b>أُرسلت البيانات المهنية والعيادة</b><span>${esc([d.spec, d.area, d.clinic].filter(Boolean).join(' · '))}</span></div></li>
+    <li class="${docsOk ? 'done' : 'now'}"><div><b>مستندات مزاولة المهنة</b><span>${!v ? 'لم تُرفع بعد. ارفعها من «المستندات».' : v.status === 'needs_info' ? 'الإدارة تطلب مستندات إضافية: ' + esc(v.review_note || '') : v.status === 'rejected' ? 'رُفضت المستندات الأخيرة' + (v.review_note ? ': ' + esc(v.review_note) : '') : 'استلمناها ✓'}</span></div></li>
+    <li class="${rej || sus ? 'bad' : 'now'}"><div><b>${rej ? 'لم تتم الموافقة' : sus ? 'الصفحة موقوفة' : 'قيد مراجعة الإدارة'}</b><span>${rej ? (d.status_note ? 'السبب: ' + esc(d.status_note) + '. ' : '') + 'عدّل بياناتك من «ملفي» واحفظها لإعادة تقديم الطلب.' : sus ? esc(d.status_note || 'تواصل مع الإدارة.') : 'نراجع بياناتك ومستنداتك. يصلك إشعار بالقرار.'}</span></div></li>
+  </ol></div>
+  <div class="box" style="display:grid;gap:10px;align-content:start"><h3>قبل الاعتماد</h3><p class="hint">صفحتك غير ظاهرة للمراجعين، ولا يمكن نشر حالات أو استقبال حجوزات. هذا مفروض في قاعدة البيانات وليس إخفاء أزرار فقط.</p>
+    <button class="btn sm" data-go="profile">${rej ? 'تعديل البيانات وإعادة التقديم' : 'مراجعة بياناتي'}</button>${docsOk && v.status !== 'needs_info' ? '' : '<button class="btn sm pri" data-go="verify">رفع المستندات</button>'}</div></div>`;
   c.querySelectorAll('[data-go]').forEach(b => b.onclick = () => $(`.tabs button[data-t="${b.dataset.go}"]`).click());
 }
 const skelTiles = () => `<div class="tiles">${'<div class="sk" style="height:96px"></div>'.repeat(6)}</div>`;
@@ -92,19 +122,19 @@ function bookingRow(b) {
 /* ---------- الحالات ---------- */
 function dropCard(key, label) { return `<div class="drop" id="dz-${key}"><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="صورة ${label}"><span class="tagx">${label}</span><div class="ph">${IC.up}<b>صورة ${label}</b><span>اسحبها هنا أو اضغط للاختيار</span></div></div>`; }
 async function cases(d) {
-  const files = { before: null, after: null };
+  const files = { before: null, after: null, xray: null };
   $('#dc').innerHTML = `<div class="dash"><div class="box"><h3 style="margin-bottom:12px">نشر حالة جديدة</h3>
-    <div class="banner pending" style="margin-bottom:12px;font-weight:400">قبل النشر: احصل على موافقة المريض، وتأكد أن الصور لا تُظهر وجهه كاملاً أو أي اسم أو رقم. المنشور مسؤوليتك ويخضع لمراجعة الإدارة.</div>
-    <form class="f" id="cf"><div class="drops">${dropCard('before', 'قبل')}${dropCard('after', 'بعد')}</div><span class="hint">«بعد» مطلوبة و«قبل» اختيارية. تُضغط الصور تلقائياً قبل الرفع.</span>
+    <div class="banner pending" style="margin-bottom:12px;font-weight:400">قبل النشر: احصل على موافقة المريض، وتأكد أن الصور والأشعة لا تُظهر وجهه كاملاً أو اسمه أو رقمه أو أي بيانات على صورة الأشعة. تراجع الإدارة كل حالة قبل ظهورها للعامة.</div>
+    <form class="f" id="cf"><div class="drops">${dropCard('before', 'قبل')}${dropCard('after', 'بعد')}${dropCard('xray', 'أشعة')}</div><span class="hint">«بعد» مطلوبة، و«قبل» و«أشعة» اختياريتان. تُضغط الصور تلقائياً قبل الرفع.</span>
     <label>عنوان الحالة<input name="title" required maxlength="80" placeholder="تقويم ثابت لازدحام الأسنان الأمامية"></label>
     <div class="row2"><label>النوع<select name="cat">${S.lists.cats.map(c => `<option>${esc(c)}</option>`).join('')}</select></label><label>مدة العلاج<input name="sessions" maxlength="40" placeholder="3 جلسات / 14 شهراً"></label></div>
     <label>وصف مختصر<textarea name="note" maxlength="400" placeholder="المشكلة، الخطة العلاجية، النتيجة"></textarea></label>
     <label class="consent"><input type="checkbox" required name="ok">أؤكد حصولي على موافقة المريض الصريحة على نشر هذه الصور، وأنها لا تكشف هويته.</label>
     <div class="prog" id="prog"><div class="tr"><i></i></div><span></span></div>
-    <button class="btn pri" id="cs">نشر الحالة</button></form></div>
+    <button class="btn pri" id="cs">إرسال الحالة للمراجعة</button></form></div>
     <div><h3 style="margin-bottom:12px">حالاتي</h3><div class="list" id="mine">${'<div class="sk"></div>'.repeat(3)}</div></div></div>`;
-  ['before', 'after'].forEach(k => {
-    const z = $('#dz-' + k), inp = z.querySelector('input'), lbl = k === 'before' ? 'قبل' : 'بعد';
+  ['before', 'after', 'xray'].forEach(k => {
+    const z = $('#dz-' + k), inp = z.querySelector('input'), lbl = { before: 'قبل', after: 'بعد', xray: 'أشعة' }[k];
     const set = f => { if (f) { try { checkImage(f); } catch (er) { return toast(er.message); } } files[k] = f || null; z.querySelectorAll('img,.rm').forEach(n => n.remove()); z.querySelector('.ph').hidden = !!f;
       if (f) { const im = new Image(); im.src = URL.createObjectURL(f); im.alt = lbl; const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'rm'; rm.setAttribute('aria-label', 'إزالة الصورة'); rm.textContent = '×'; rm.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); inp.value = ''; set(null); }; z.append(im, rm); } };
     inp.onchange = () => set(inp.files[0]);
@@ -121,14 +151,15 @@ async function cases(d) {
       prog(10, 'جارٍ ضغط الصور…'); const ab = await compress(files.after, big, q), bb = files.before ? await compress(files.before, big, q) : null;
       prog(35, files.before ? 'جارٍ رفع صورة «قبل»…' : 'جارٍ رفع الصورة…'); const before_url = bb ? await S.api.upload(bb, 'before') : null;
       prog(65, 'جارٍ رفع صورة «بعد»…'); const after_url = await S.api.upload(ab, 'after');
-      prog(90, 'جارٍ حفظ الحالة…'); await S.api.addCase({ title: String(fd.get('title')).trim(), cat: fd.get('cat'), sessions: String(fd.get('sessions')).trim(), note: String(fd.get('note')).trim(), before_url, after_url });
-      prog(100, 'تم النشر ✓'); e.target.reset(); ['before', 'after'].forEach(k => { files[k] = null; const z = $('#dz-' + k); z.querySelectorAll('img,.rm').forEach(n => n.remove()); z.querySelector('.ph').hidden = false; });
-      S.at = 0; toast('نُشرت الحالة'); mine(); setTimeout(() => prog(null), 1500);
+      let radiograph_url = null; if (files.xray) { prog(80, 'جارٍ رفع صورة الأشعة…'); radiograph_url = await S.api.upload(await compress(files.xray, big, q), 'xray'); }
+      prog(90, 'جارٍ حفظ الحالة…'); await S.api.addCase({ title: String(fd.get('title')).trim(), cat: fd.get('cat'), sessions: String(fd.get('sessions')).trim(), note: String(fd.get('note')).trim(), before_url, after_url, ...(radiograph_url ? { radiograph_url } : {}) });
+      prog(100, 'أُرسلت للمراجعة ✓'); e.target.reset(); ['before', 'after', 'xray'].forEach(k => { files[k] = null; const z = $('#dz-' + k); z.querySelectorAll('img,.rm').forEach(n => n.remove()); z.querySelector('.ph').hidden = false; });
+      S.at = 0; toast('أُرسلت الحالة لمراجعة الإدارة، وتظهر للعامة بعد اعتمادها'); mine(); setTimeout(() => prog(null), 1500);
     } catch (er) { prog(null); toast(errMsg(er)); } finally { b.disabled = false; }
   };
   const mine = async () => {
     const cs = await S.api.casesOf(S.me.id, false); const m = $('#mine'); if (!m) return;
-    m.innerHTML = cs.length ? cs.map(c => `<div class="it"><img class="th" src="${safeImg(c.after_url)}" alt="" loading="lazy"><div class="mid"><b>${esc(c.title)}</b><span>${esc(c.cat)} · ${ago(c.created_at)}${c.hidden ? ` · <b style="display:inline;color:var(--danger)">أخفتها الإدارة${c.hidden_reason ? ': ' + esc(c.hidden_reason) : ''}</b>` : ' · منشورة'}</span></div><div class="ops"><button class="btn sm" data-e="${esc(c.id)}">تعديل</button><button class="btn sm del" data-x="${esc(c.id)}">حذف</button></div></div>`).join('') : emptyBox('لم تنشر حالات بعد.');
+    m.innerHTML = cs.length ? cs.map(c => `<div class="it"><img class="th" src="${safeImg(c.after_url)}" alt="" loading="lazy"><div class="mid"><b>${esc(c.title)}</b><span>${esc(c.cat)} · ${ago(c.created_at)}${c.hidden ? ` · <b style="display:inline;color:var(--danger)">أخفتها الإدارة${c.hidden_reason ? ': ' + esc(c.hidden_reason) : ''}</b>` : (c.review_status || 'approved') === 'pending' ? ' · <b style="display:inline;color:var(--warn)">بانتظار مراجعة الإدارة</b>' : c.review_status === 'rejected' ? ` · <b style="display:inline;color:var(--danger)">لم تُقبل${c.review_note ? ': ' + esc(c.review_note) : ''}</b>` : ' · منشورة'}</span></div><div class="ops"><button class="btn sm" data-e="${esc(c.id)}">تعديل</button><button class="btn sm del" data-x="${esc(c.id)}">حذف</button></div></div>`).join('') : emptyBox('لم تنشر حالات بعد.');
     m.querySelectorAll('[data-x]').forEach(b => b.onclick = () => confirm2(b, async () => { await S.api.deleteCase(cs.find(c => c.id === b.dataset.x)); S.at = 0; toast('حُذفت الحالة'); mine(); }));
     m.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const c = cs.find(x => x.id === b.dataset.e);
       openModal(`<div class="tx"><h3>تعديل الحالة</h3><form class="f" id="ef" style="margin-top:12px"><label>العنوان<input name="title" required maxlength="80" value="${esc(c.title)}"></label><div class="row2"><label>النوع<select name="cat">${S.lists.cats.map(x => `<option ${x === c.cat ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label><label>مدة العلاج<input name="sessions" maxlength="40" value="${esc(c.sessions)}"></label></div><label>الوصف<textarea name="note" maxlength="400">${esc(c.note)}</textarea></label><span class="hint">لتغيير الصور احذف الحالة وانشرها من جديد.</span><button class="btn pri">حفظ</button></form></div>`);
@@ -162,7 +193,8 @@ function profile(d, has) {
     <label>الخدمات (افصل بينها بفاصلة)<input name="services" maxlength="300" value="${esc((d.services || []).join('، '))}"></label>
     <label>نبذة عنك<textarea name="bio" maxlength="600">${esc(d.bio)}</textarea></label>
     <p class="hint" id="perr" role="alert" style="color:var(--danger);margin:0"></p>
-    <button class="btn pri" id="ps">${has ? 'حفظ التعديلات' : 'إرسال للإدارة'}</button></form></div>`;
+    ${has ? '' : '<label class="consent"><input type="checkbox" name="terms" required>أوافق على <a href="terms.html" target="_blank" rel="noopener" style="color:var(--teal-ink)">شروط الانضمام والاستخدام</a> وسياسة الخصوصية، وأقرّ بأن بياناتي صحيحة.</label>'}
+    <button class="btn pri" id="ps">${has ? (d.status === 'rejected' ? 'حفظ وإعادة تقديم الطلب' : 'حفظ التعديلات') : 'إرسال الطلب للإدارة'}</button></form></div>`;
   const showCoord = () => { $('#pcoord').textContent = loc ? `${loc[0].toFixed(5)}, ${loc[1].toFixed(5)}` : 'لم يُحدَّد الموقع بعد'; }; showCoord();
   $('#photo').onchange = e => { const f = e.target.files[0]; if (!f) return; try { checkImage(f); } catch (er) { return toast(er.message); } photoFile = f; $('#avp').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`; $('#avx').hidden = false; };
   $('#avx').onclick = () => { photoFile = null; $('#photo').value = ''; $('#avp').innerHTML = safeImg(d.photo_url) ? `<img src="${safeImg(d.photo_url)}" alt="">` : initial(d.name ? d : { name: 'د' }); $('#avx').hidden = true; };
@@ -179,6 +211,7 @@ function profile(d, has) {
     if (name.length < 2) return err.textContent = 'اكتب اسمك';
     if (map && !/^https:\/\//.test(map)) return err.textContent = 'رابط الخريطة يجب أن يبدأ بـ https://';
     if (slug && !/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug)) return err.textContent = 'الرابط المخصص: حروف إنجليزية صغيرة وأرقام وشرطة فقط (3–40)';
+    if (!has && !fd.get('terms')) return err.textContent = 'يجب الموافقة على شروط الانضمام';
     const row = { title: fd.get('title'), name, spec: fd.get('spec'), area: fd.get('area'), slug: slug || null, clinic: String(fd.get('clinic')).trim(), years: fd.get('years') ? +fd.get('years') : null, address: String(fd.get('address')).trim(), map_url: map, phone: String(fd.get('phone')).trim(), whatsapp: String(fd.get('whatsapp')).trim(), days: fd.getAll('day').map(Number), open_from: fd.get('open_from'), open_to: fd.get('open_to'), edu: String(fd.get('edu')).trim(), bio: String(fd.get('bio')).trim(), services: String(fd.get('services')).split(/[،,]/).map(s => s.trim()).filter(Boolean).slice(0, 15), lat: loc ? +loc[0].toFixed(6) : null, lng: loc ? +loc[1].toFixed(6) : null };
     b.disabled = true;
     try { if (photoFile) { b.textContent = 'جارٍ رفع الصورة…'; row.photo_url = await S.api.upload(await compress(photoFile, 480, .86), 'photo'); }
@@ -240,7 +273,7 @@ async function reviews(d) {
 /* ---------- QR ---------- */
 async function qr(d) {
   const url = pageUrl(d);
-  $('#dc').innerHTML = `<div class="qrwrap"><div class="qrcard" id="qrcard"><div class="top"><small>دكتور أور · دليل أطباء الأسنان</small><h3>${esc(d.title || 'د.')} ${esc(d.name)}</h3><p>${esc(d.spec)}${d.clinic ? ' · ' + esc(d.clinic) : ''}</p><p style="font-size:14px">${esc(d.area)}</p><div class="zz">${ZIG}</div></div>
+  $('#dc').innerHTML = `<div class="qrwrap"><div class="qrcard" id="qrcard"><div class="top"><small>DR.UR · منصة أطباء الأسنان</small><h3>${esc(d.title || 'د.')} ${esc(d.name)}</h3><p>${esc(d.spec)}${d.clinic ? ' · ' + esc(d.clinic) : ''}</p><p style="font-size:14px">${esc(d.area)}</p><div class="zz">${ZIG}</div></div>
     <div class="code" id="qrbox"><span class="hint">جارٍ التوليد…</span></div><div class="bt"><b>امسح الكود</b>لمشاهدة حالاتي وأوقات الدوام والحجز</div></div>
     <div class="box"><h3>بطاقة العيادة</h3><p style="color:var(--muted);margin-bottom:14px">اطبعها لمكتب الاستقبال أو انشرها في حساباتك. الكود يفتح صفحتك مباشرة${d.slug ? ' برابطك المخصص' : ''}.</p>
     ${d.status !== 'approved' ? '<div class="banner pending" style="margin-bottom:14px">صفحتك قيد المراجعة، الكود سيعمل للناس بعد موافقة الإدارة.</div>' : ''}
@@ -248,7 +281,7 @@ async function qr(d) {
     <p class="hint" style="margin-top:12px" dir="ltr">${esc(url)}</p></div></div>`;
   $('#qcp').onclick = () => copy(url); $('#qpr').onclick = () => isNative ? $('#qdl').click() : window.print(); $('#qsh').onclick = () => share(d.name, url);
   let qrCanvas = null;
-  try { if (!window.QRCode) await loadScript(LIB.qrcode); const tmp = document.createElement('div'); new QRCode(tmp, { text: url, width: 600, height: 600, colorDark: '#0B2C3D', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  try { if (!window.QRCode) await loadScript(LIB.qrcode); const tmp = document.createElement('div'); new QRCode(tmp, { text: url, width: 600, height: 600, colorDark: '#17232D', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
     qrCanvas = tmp.querySelector('canvas'); const img = new Image(); img.alt = 'رمز QR لصفحة الطبيب'; img.src = qrCanvas.toDataURL('image/png'); $('#qrbox').innerHTML = ''; $('#qrbox').append(img); }
   catch { $('#qrbox').innerHTML = '<span class="hint">تعذّر توليد الكود، تأكد من الإنترنت.</span>'; }
   $('#qdl').onclick = async () => { if (!qrCanvas) return toast('الكود غير جاهز'); try { if (isNative) return await saveImage(await renderCard(d, qrCanvas), `basma-qr-${d.slug || 'card'}.png`, 'بطاقة العيادة'); const a = document.createElement('a'); a.download = `basma-qr-${d.slug || 'card'}.png`; a.href = await renderCard(d, qrCanvas); document.body.append(a); a.click(); a.remove(); } catch { toast('تعذّر التحميل، استخدم الطباعة'); } };
@@ -256,22 +289,22 @@ async function qr(d) {
 async function renderCard(d, qr) {
   try { await document.fonts.ready; } catch { }
   const W = 1080, H = 1440, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  x.fillStyle = '#FAF8F4'; x.fillRect(0, 0, W, H); x.fillStyle = '#0B2C3D'; x.fillRect(0, 0, W, 600);
+  x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H); x.fillStyle = '#17232D'; x.fillRect(0, 0, W, 600);
   x.strokeStyle = 'rgba(200,155,60,.45)'; x.lineWidth = 3; [[200, 564, 680, 30], [320, 534, 440, 30], [420, 508, 240, 26]].forEach(r => x.strokeRect(...r));
-  x.fillStyle = '#C89B3C'; x.fillRect(0, 594, W, 8);
+  x.fillStyle = '#35C7BB'; x.fillRect(0, 594, W, 8);
   const F = '"Readex Pro","IBM Plex Sans Arabic",sans-serif'; x.direction = 'rtl'; x.textAlign = 'center';
   let ay = 70; const photo = safeImg(d.photo_url);
   if (photo) { try { const im = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = photo.replace(/&amp;/g, '&'); });
     x.save(); x.beginPath(); x.arc(W / 2, ay + 80, 80, 0, Math.PI * 2); x.closePath(); x.clip(); const s = Math.max(160 / im.width, 160 / im.height); x.drawImage(im, W / 2 - im.width * s / 2, ay + 80 - im.height * s / 2, im.width * s, im.height * s); x.restore();
-    x.strokeStyle = '#C89B3C'; x.lineWidth = 6; x.beginPath(); x.arc(W / 2, ay + 80, 82, 0, Math.PI * 2); x.stroke(); ay += 190; } catch { } }
-  x.fillStyle = '#E6C77E'; x.font = `500 30px ${F}`; x.fillText('دكتور أور · دليل أطباء الأسنان', W / 2, ay + 30);
-  x.fillStyle = '#F4EEE2'; x.font = `700 64px ${F}`; x.fillText(`${d.title || 'د.'} ${d.name || ''}`, W / 2, ay + 120);
+    x.strokeStyle = '#35C7BB'; x.lineWidth = 6; x.beginPath(); x.arc(W / 2, ay + 80, 82, 0, Math.PI * 2); x.stroke(); ay += 190; } catch { } }
+  x.fillStyle = '#35C7BB'; x.font = `500 30px ${F}`; x.fillText('DR.UR · منصة أطباء الأسنان', W / 2, ay + 30);
+  x.fillStyle = '#F6F5F0'; x.font = `700 64px ${F}`; x.fillText(`${d.title || 'د.'} ${d.name || ''}`, W / 2, ay + 120);
   x.font = `500 36px ${F}`; x.globalAlpha = .88; x.fillText([d.spec, d.clinic].filter(Boolean).join(' · '), W / 2, ay + 180); x.fillText(String(d.area || ''), W / 2, ay + 232); x.globalAlpha = 1;
-  x.fillStyle = '#fff'; x.strokeStyle = '#C89B3C'; x.lineWidth = 6; const qx = W / 2 - 260, qy = 660; x.beginPath(); x.roundRect ? x.roundRect(qx, qy, 520, 520, 36) : x.rect(qx, qy, 520, 520); x.fill(); x.stroke();
+  x.fillStyle = '#fff'; x.strokeStyle = '#35C7BB'; x.lineWidth = 6; const qx = W / 2 - 260, qy = 660; x.beginPath(); x.roundRect ? x.roundRect(qx, qy, 520, 520, 36) : x.rect(qx, qy, 520, 520); x.fill(); x.stroke();
   x.drawImage(qr, qx + 40, qy + 40, 440, 440);
   x.fillStyle = '#0F1E26'; x.font = `700 44px ${F}`; x.fillText('امسح الكود', W / 2, 1260);
   x.fillStyle = '#5A6B73'; x.font = `400 32px ${F}`; x.fillText('لمشاهدة حالاتي وأوقات الدوام والحجز', W / 2, 1316);
-  x.fillStyle = '#C89B3C'; x.fillRect(0, H - 24, W, 24);
+  x.fillStyle = '#35C7BB'; x.fillRect(0, H - 24, W, 24);
   try { return c.toDataURL('image/png'); } catch { const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; return c2.toDataURL(); }
 }
 

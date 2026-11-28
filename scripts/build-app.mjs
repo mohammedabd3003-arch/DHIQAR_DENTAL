@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // يجهّز مجلد www/ لتطبيق Capacitor من نفس ملفات الموقع — لا يغيّر أي ملف في المشروع.
 //  - ينسخ ملفات الويب، ويضمّن المكتبات والخطوط محلياً (لا تحميل من الإنترنت عند فتح التطبيق)
 //  - يشدّد سياسة CSP لنسخة التطبيق فقط، ولا ينسخ Service Worker
@@ -67,7 +68,7 @@ if (!await exists(fontsCssPath)) {
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 for (const f of ['css', 'js']) await cp(join(ROOT, f), join(OUT, f), { recursive: true });
-for (const f of ['favicon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'privacy.html']) if (await exists(join(ROOT, f))) await cp(join(ROOT, f), join(OUT, f));
+for (const f of ['favicon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'privacy.html', 'terms.html', 'about.html']) if (await exists(join(ROOT, f))) await cp(join(ROOT, f), join(OUT, f));
 await mkdir(join(OUT, 'js/vendor/fonts'), { recursive: true });
 for (const [name] of LIBS) await cp(join(CACHE, name), join(OUT, 'js/vendor', name));
 await cp(join(CACHE, 'fonts'), join(OUT, 'js/vendor/fonts'), { recursive: true });
@@ -87,6 +88,13 @@ html = html.replace(/<meta http-equiv="Content-Security-Policy" content="[^"]*">
   .replace(/<link rel="manifest"[^>]*>\n?/, '');
 if (html === before || !html.includes('css/fonts.css') || html.includes('googleapis')) die('تعذّر تعديل index.html لنسخة التطبيق — تغيّر شكل الملف؟');
 await writeFile(join(OUT, 'index.html'), html);
+
+/* ---------- 4ب) الصفحات الثابتة (الخصوصية، الشروط، من نحن): خطوط محلية ---------- */
+for (const f of ['privacy.html', 'terms.html', 'about.html']) {
+  const fp = join(OUT, f); if (!await exists(fp)) continue;
+  const t = (await readFile(fp, 'utf8')).replace(/<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com"[^>]*>/g, '').replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^"]*">/g, '<link rel="stylesheet" href="css/fonts.css">');
+  await writeFile(fp, t);
+}
 
 /* ---------- 5) فحص نهائي: لا روابط CDN في ملفات التطبيق ---------- */
 const { readdir } = await import('node:fs/promises');

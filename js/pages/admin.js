@@ -1,3 +1,4 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // لوحة الإدارة — التبويبات حسب الدور، والصلاحيات الفعلية تفرضها قاعدة البيانات
 import { $, $$, esc, toast, errMsg, setApp, setMeta, wrapMsg, confirm2, bars, ago, dayLabel, hasLoc, openModal, closeModal, norm, fullWhen } from '../core/util.js';
 import { S, STATUS, ROLES, BSTATUS, isAdmin, isSuper, isStaff } from '../core/state.js';
@@ -49,9 +50,12 @@ const V = {
       $('#vd').onsubmit = async e => { e.preventDefault(); try { await S.api.decideVerification(b.dataset.id, st, new FormData(e.target).get('n')); closeModal(); toast('تم، وأُشعر الطبيب'); V.ver(); } catch (er) { toast(errMsg(er)); } }; });
   },
   async cases() {
-    const [cs, docs] = await Promise.all([S.api.allCases(), S.docs.length ? S.docs : S.api.listDoctors()]); const DN = id => docs.find(d => d.id === id)?.name || '—';
-    $('#ac').innerHTML = cs.length ? `<div class="list">${cs.map(x => `<div class="it"><img class="th" src="${safeImg(x.after_url)}" alt="" loading="lazy"><div class="mid"><b>${esc(x.title)}</b><span>${esc(DN(x.doctor_id))} · ${esc(x.cat)} · ${ago(x.created_at)}${x.hidden ? ' · مخفية' + (x.hidden_reason ? ': ' + esc(x.hidden_reason) : '') : ''}</span></div><div class="ops"><button class="btn sm" data-view="${esc(x.id)}">عرض</button><button class="btn sm" data-h="${esc(x.id)}">${x.hidden ? 'إظهار' : 'إخفاء'}</button>${isAdmin() || S.role === 'moderator' ? `<button class="btn sm del" data-x="${esc(x.id)}">حذف</button>` : ''}</div></div>`).join('')}</div>` : emptyBox('لا توجد حالات.');
+    const [all, docs] = await Promise.all([S.api.allCases(), S.docs.length ? S.docs : S.api.listDoctors()]); const DN = id => docs.find(d => d.id === id)?.name || '—';
+    const rs = x => x.review_status || 'approved', cs = [...all.filter(x => rs(x) === 'pending'), ...all.filter(x => rs(x) !== 'pending')], np = all.filter(x => rs(x) === 'pending').length;
+    $('#ac').innerHTML = cs.length ? `<div class="list">${cs.map(x => `<div class="it"><img class="th" src="${safeImg(x.after_url)}" alt="" loading="lazy"><div class="mid"><b>${esc(x.title)}</b><span>${esc(DN(x.doctor_id))} · ${esc(x.cat)} · ${ago(x.created_at)}${x.hidden ? ' · مخفية' + (x.hidden_reason ? ': ' + esc(x.hidden_reason) : '') : ''} · <span class="pill ${rs(x)}">${{ pending: 'بانتظار المراجعة', approved: 'معتمدة', rejected: 'مرفوضة' }[rs(x)]}</span></span></div><div class="ops"><button class="btn sm" data-view="${esc(x.id)}">عرض</button>${rs(x) === 'pending' ? `<button class="btn sm pri" data-rvw="approved" data-id="${esc(x.id)}">اعتماد</button><button class="btn sm del" data-rvw="rejected" data-id="${esc(x.id)}">رفض</button>` : ''}<button class="btn sm" data-h="${esc(x.id)}">${x.hidden ? 'إظهار' : 'إخفاء'}</button>${isAdmin() || S.role === 'moderator' ? `<button class="btn sm del" data-x="${esc(x.id)}">حذف</button>` : ''}</div></div>`).join('')}</div>` : emptyBox('لا توجد حالات.');
+    if (np) $('#ac').insertAdjacentHTML('afterbegin', `<div class="banner pending">${np} حالة بانتظار المراجعة. تأكد من موافقة المريض، وخلو الصور والأشعة من الوجه والأسماء والأرقام، قبل الاعتماد.</div>`);
     bindCaseOps($('#ac'), cs);
+    $$('#ac [data-rvw]').forEach(b => b.onclick = async () => { const st = b.dataset.rvw; let note = null; if (st === 'rejected') { note = await ask('سبب الرفض (يظهر للطبيب)'); if (note === null) return; } b.disabled = true; try { await S.api.setCase(b.dataset.id, { review_status: st, review_note: note }); S.at = 0; toast(st === 'approved' ? 'اعتُمدت الحالة ونُشرت' : 'رُفضت الحالة'); V.cases(); } catch (er) { toast(errMsg(er)); b.disabled = false; } });
   },
   async reviews() {
     const L = await S.api.allReviews();
@@ -71,10 +75,16 @@ const V = {
   },
   async tips() {
     const tips = await S.api.tips(); const c = $('#ac');
-    c.innerHTML = `<div class="dash"><div class="box"><h3 style="margin-bottom:12px" id="tfh">نصيحة جديدة</h3><form class="f" id="tf"><input type="hidden" name="id"><label>العنوان<input name="title" required maxlength="100"></label><label>النص<textarea name="body" required maxlength="1000"></textarea></label><span class="hint">انشر معلومات طبية موثوقة وعامة، ولا تنشر تشخيصاً فردياً.</span><div class="acts" style="margin:0"><button class="btn pri">حفظ</button><button type="button" class="btn" id="tcl" hidden>إلغاء التعديل</button></div></form></div>
-      <div class="list">${tips.map(x => `<div class="it"><div class="mid"><b>${esc(x.title)}</b><span>${esc(x.body).slice(0, 140)}</span></div><div class="ops"><button class="btn sm" data-e="${esc(x.id)}">تعديل</button><button class="btn sm del" data-t="${esc(x.id)}">حذف</button></div></div>`).join('') || emptyBox('لا توجد نصائح.')}</div></div>`;
-    $('#tf').onsubmit = async e => { e.preventDefault(); const f = e.target, t = { title: f.title.value.trim(), body: f.body.value.trim() }; try { f.id.value ? await S.api.updateTip(f.id.value, t) : await S.api.addTip(t); S.at = 0; toast('حُفظت النصيحة'); V.tips(); } catch (er) { toast(errMsg(er)); } };
-    $$('#ac [data-e]').forEach(b => b.onclick = () => { const t = tips.find(x => x.id === b.dataset.e), f = $('#tf'); f.id.value = t.id; f.title.value = t.title; f.body.value = t.body; $('#tfh').textContent = 'تعديل النصيحة'; $('#tcl').hidden = false; f.title.focus(); });
+    c.innerHTML = `<div class="dash"><div class="box"><h3 style="margin-bottom:12px" id="tfh">نصيحة جديدة</h3><form class="f" id="tf"><input type="hidden" name="id"><label>العنوان<input name="title" required maxlength="100"></label><label>النص<textarea name="body" required maxlength="1000"></textarea></label>
+      <div class="row2"><label>التصنيف<input name="category" maxlength="40" placeholder="وقاية، أطفال، تقويم…"></label><label>المراجعة العلمية (اسم الطبيب)<input name="reviewer_name" maxlength="80"></label></div>
+      <div class="row2"><label>عنوان المصدر<input name="source_title" maxlength="160"></label><label>رابط المصدر<input name="source_url" type="url" dir="ltr" maxlength="400" placeholder="https://"></label></div>
+      <label>رابط صورة (اختياري، https)<input name="image_url" type="url" dir="ltr" maxlength="400"></label>
+      <label class="consent" style="background:var(--soft)"><input type="checkbox" name="published" checked>منشورة (أزل العلامة لحفظها مسودة)</label>
+      <span class="hint">انشر معلومات طبية عامة من مصدر حقيقي يمكن الرجوع إليه، ولا تنشر تشخيصاً فردياً. لا تكتب مصدراً لم تقرأه.</span><div class="acts" style="margin:0"><button class="btn pri">حفظ</button><button type="button" class="btn" id="tcl" hidden>إلغاء التعديل</button></div></form></div>
+      <div class="list">${tips.map(x => `<div class="it"><div class="mid"><b>${esc(x.title)}${x.published === false ? ' <span class="pill pending">مسودة</span>' : ''}</b><span>${esc(x.body).slice(0, 140)}</span></div><div class="ops"><button class="btn sm" data-e="${esc(x.id)}">تعديل</button><button class="btn sm del" data-t="${esc(x.id)}">حذف</button></div></div>`).join('') || emptyBox('لا توجد نصائح.')}</div></div>`;
+    $('#tf').onsubmit = async e => { e.preventDefault(); const f = e.target, v = k => f[k].value.trim() || null, t = { title: f.title.value.trim(), body: f.body.value.trim(), category: v('category'), reviewer_name: v('reviewer_name'), source_title: v('source_title'), source_url: v('source_url'), image_url: v('image_url'), published: f.published.checked };
+      if (t.source_url && !/^https?:\/\//.test(t.source_url)) return toast('رابط المصدر يجب أن يبدأ بـ http'); if (t.image_url && !/^https:\/\//.test(t.image_url)) return toast('رابط الصورة يجب أن يبدأ بـ https'); try { f.id.value ? await S.api.updateTip(f.id.value, t) : await S.api.addTip(t); S.at = 0; toast('حُفظت النصيحة'); V.tips(); } catch (er) { toast(errMsg(er)); } };
+    $$('#ac [data-e]').forEach(b => b.onclick = () => { const t = tips.find(x => x.id === b.dataset.e), f = $('#tf'); f.id.value = t.id; f.title.value = t.title; f.body.value = t.body; ['category', 'reviewer_name', 'source_title', 'source_url', 'image_url'].forEach(k => f[k].value = t[k] || ''); f.published.checked = t.published !== false; $('#tfh').textContent = 'تعديل النصيحة'; $('#tcl').hidden = false; f.title.focus(); });
     $('#tcl').onclick = () => V.tips();
     $$('#ac [data-t]').forEach(b => b.onclick = () => confirm2(b, async () => { await S.api.delTip(b.dataset.t); S.at = 0; toast('حُذفت'); V.tips(); }));
   },
@@ -116,8 +126,9 @@ function docRow(d, full) {
 function bindDocs(root, docs) {
   root.querySelectorAll('[data-a]').forEach(b => { const id = b.dataset.id, d = docs.find(x => x.id === id); b.onclick = () => {
     const a = b.dataset.a, done = () => { S.at = 0; toast('تم، وسُجّل في السجل'); $('.tabs button.on').click(); };
-    if (['del', 'reject', 'suspend', 'unverify'].includes(a)) return confirm2(b, async () => { a === 'del' ? await S.api.deleteDoctor(id) : await S.api.setDoctor(id, a === 'unverify' ? { verified: false } : { status: a === 'reject' ? 'rejected' : 'suspended' }); done(); });
-    b.disabled = true; S.api.setDoctor(id, a === 'approve' ? { status: 'approved' } : { featured: !d.featured }).then(done).catch(er => { toast(errMsg(er)); b.disabled = false; }); }; });
+    if (['reject', 'suspend'].includes(a)) return (async () => { const why = await ask(a === 'reject' ? 'سبب الرفض (يظهر للطبيب ليعدّل طلبه)' : 'سبب الإيقاف (يظهر للطبيب)'); if (why === null) return; try { await S.api.setDoctor(id, { status: a === 'reject' ? 'rejected' : 'suspended', status_note: why }); done(); } catch (er) { toast(errMsg(er)); } })();
+    if (['del', 'unverify'].includes(a)) return confirm2(b, async () => { a === 'del' ? await S.api.deleteDoctor(id) : await S.api.setDoctor(id, { verified: false }); done(); });
+    b.disabled = true; S.api.setDoctor(id, a === 'approve' ? { status: 'approved', status_note: null } : { featured: !d.featured }).then(done).catch(er => { toast(errMsg(er)); b.disabled = false; }); }; });
 }
 function bindCaseOps(c, cs, after) {
   const re = after || (() => V.cases());

@@ -1,3 +1,4 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // خدمة Supabase الحقيقية — كل الصلاحيات تُفرض في قاعدة البيانات (RLS + دوال)، والواجهة تعرض فقط
 import { loadScript } from '../core/maps.js';
 import { sessionKey, isUUID } from '../core/util.js';
@@ -63,8 +64,8 @@ export function Live(cfg) {
       const r = withCount(chk(await sb.from('doctors').select(full ? '*,cases(count)' : PUB).eq(col, col === 'slug' ? String(key).toLowerCase() : key)));
       return r[0] ? (await withRatings(r))[0] : null;
     },
-    async casesOf(id, pub) { let q = sb.from('cases').select('*').eq('doctor_id', id).order('created_at', { ascending: false }); if (pub) q = q.eq('hidden', false); return chk(await q); },
-    async latestCases(n) { return chk(await sb.from('cases').select('*').eq('hidden', false).order('created_at', { ascending: false }).limit(n)); },
+    async casesOf(id, pub) { let q = sb.from('cases').select('*').eq('doctor_id', id).order('created_at', { ascending: false }); if (pub) q = q.eq('hidden', false).eq('review_status', 'approved'); return chk(await q); },
+    async latestCases(n) { return chk(await sb.from('cases').select('*').eq('hidden', false).eq('review_status', 'approved').order('created_at', { ascending: false }).limit(n)); },
     async tips() { return chk(await sb.from('tips').select('*').order('created_at', { ascending: false }).limit(12)); },
     async reviewsOf(id) { return chk(await sb.from('reviews').select('id,rating,comment,author_name,created_at,status').eq('doctor_id', id).eq('status', 'published').order('created_at', { ascending: false }).limit(30)); },
     async logEvent(doctorId, kind) { try { await sb.rpc('log_event', { p_doctor: doctorId, p_kind: kind, p_session: sessionKey() }); } catch { } },
@@ -74,6 +75,8 @@ export function Live(cfg) {
     async slots(doctorId, day) { return chk(await sb.rpc('available_slots', { p_doctor: doctorId, p_day: day })); },
     async createBooking(doctorId, start, name, phone, note) { const r = chk(await sb.rpc('create_booking', { p_doctor: doctorId, p_start: start, p_name: name, p_phone: phone, p_note: note || null })); return r[0]; },
     async getBooking(token) { return chk(await sb.rpc('get_booking', { p_token: token })); },
+    // متابعة الحجز برقمه + آخر 4 أرقام من الهاتف (يُرجع الرمز السري فقط عند التطابق)
+    async findBooking(ref, last4) { return chk(await sb.rpc('find_booking', { p_ref: ref, p_phone_last4: last4 })); },
     async cancelBooking(token) { return chk(await sb.rpc('cancel_booking', { p_token: token })); },
     async acceptProposal(token) { return chk(await sb.rpc('accept_proposal', { p_token: token })); },
     async addReview(token, rating, comment) { return chk(await sb.rpc('add_review', { p_token: token, p_rating: rating, p_comment: comment || null })); },

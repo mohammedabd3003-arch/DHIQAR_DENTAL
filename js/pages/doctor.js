@@ -1,7 +1,8 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // ملف الطبيب العام: الحالات، التقييمات، المواعيد والموقع، الحجز، المشاركة
 import { $, $$, esc, fmt, DAYS, hasLoc, haversine, kmTxt, waLink, telLink, setApp, setDact, share, setMeta, pageUrl, dayLabel, wrapMsg } from '../core/util.js';
 import { S, STATUS } from '../core/state.js';
-import { SCENE, tooth3D, IX, IB, emptyBox } from '../core/art.js';
+import { IX, IB, emptyBox } from '../core/art.js';
 import { avatar, nm, openPill, tile, bindTiles, stars, reportForm, popHtml } from '../components/doctor.js';
 import { loadLeaflet, baseMap, docIcon, killMaps } from '../core/maps.js';
 import { openBooking } from './booking.js';
@@ -15,14 +16,17 @@ export async function pageDoctor(key) {
   setMeta(`${d.title || 'د.'} ${d.name} — ${d.spec} في ${d.area}`, `${d.name}، ${d.spec} في ${d.area}${d.clinic ? '، ' + d.clinic : ''}. الحالات قبل وبعد وأوقات الدوام والحجز.`);
   const pub = d.status === 'approved', km = S.myLoc && hasLoc(d) ? haversine(S.myLoc, [+d.lat, +d.lng]) : null;
   const canBook = pub && d.booking_enabled;
-  setApp(`<section class="dhead band" style="padding-bottom:64px">${SCENE}<div class="wrap dgrid"><div><a class="back" href="#/">${IX.home} → كل الأطباء</a>
+  setApp(`<section class="dhead band"><div class="wrap dgrid"><div><a class="back" href="#/">${IX.home} → كل الأطباء</a>
     ${pub ? '' : `<div class="banner ${d.status}">هذه الصفحة ${STATUS[d.status]} ولا تظهر للناس.</div>`}
     <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">${avatar(d, 'lg')}
     <div class="who"><h1>${nm(d)}</h1><p>${[d.spec, d.area, d.clinic].filter(Boolean).map(esc).join(' - ')}</p>
     <div class="meta" style="color:inherit">${openPill(d)}${d.review_count ? `<span class="pill gold">★ ${(+d.avg_rating).toFixed(1)} · ${d.review_count} تقييم</span>` : ''}<span class="pill gold">✓ ${cases.length} حالة</span>${d.years ? `<span class="pill" style="background:rgba(255,255,255,.08)">${+d.years} سنة خبرة</span>` : ''}${km != null ? `<span class="pill" style="background:rgba(255,255,255,.08)">يبعد ${kmTxt(km)}</span>` : ''}</div></div></div>
     <div class="acts" style="margin-top:22px">${canBook ? `<button class="btn pri" id="book">${IB.cal}احجز موعداً</button>` : ''}${d.whatsapp || d.phone ? `<a class="btn ${canBook ? 'ghost' : 'wa'}" id="wa" href="${waLink(d)}" target="_blank" rel="noopener">${IX.wa}واتساب</a>` : ''}
     ${d.phone ? `<a class="btn ghost" id="call" href="${telLink(d)}">${IX.call}اتصال <span dir="ltr">${esc(d.phone)}</span></a>` : ''}${hasLoc(d) ? `<a class="btn ghost" id="dir" href="https://www.google.com/maps/dir/?api=1&destination=${+d.lat},${+d.lng}" target="_blank" rel="noopener">${IX.pin}الاتجاهات</a>` : ''}<button class="btn ghost" id="share">${IB.share}مشاركة</button></div></div>
-    <div class="dart">${tooth3D()}</div></div></section>
+    <div class="dart"><div class="hpanel" style="background:rgba(255,255,255,.04);box-shadow:none;border:1px solid rgba(246,245,240,.12)"><h3>ملف مهني على DR.UR</h3><ol style="counter-reset:none">
+      <li style="grid-template-columns:minmax(0,1fr)"><span><b>${d.verified ? 'موثّق ✓' : 'غير موثّق بعد'}</b>${d.verified ? 'راجعت الإدارة مستندات مزاولة المهنة' : 'لم تكتمل مراجعة المستندات'}</span></li>
+      <li style="grid-template-columns:minmax(0,1fr)"><span><b>${canBook ? 'حجز مباشر' : 'التواصل المباشر'}</b>${canBook ? 'اختر الموعد واحصل على رقم حجز' : 'عبر واتساب أو الاتصال'}</span></li>
+      <li style="grid-template-columns:minmax(0,1fr)"><span><b>${cases.length} حالة منشورة</b>بعد مراجعة الإدارة وموافقة المرضى</span></li></ol></div></div></div></section>
   <nav class="tabs curve scroll" role="tablist"><button data-t="cases" role="tab">${IX.bag}الحالات</button><button data-t="reviews" role="tab">${IB.star}التقييمات${d.review_count ? ` (${d.review_count})` : ''}</button><button data-t="about" role="tab">${IX.user}عن الطبيب</button><button data-t="hours" role="tab">${IX.pin}المواعيد والموقع</button></nav>
   <section class="band"><div class="wrap" id="tabc" role="tabpanel"></div></section>`);
   const bookBtn = () => openBooking(d);

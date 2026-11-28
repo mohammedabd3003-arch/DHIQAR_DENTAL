@@ -1,7 +1,9 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // الصفحة الرئيسية + دليل الأطباء (بحث، فلاتر، مشاركة، آخر عمليات البحث، صفحات التخصص والمنطقة)
 import { $, $$, esc, norm, openNow, store, setApp, copy, setMeta, baseUrl, hasLoc, haversine } from '../core/util.js';
+import { tipCard } from './content.js';
 import { S, loadPublic } from '../core/state.js';
-import { SCENE, tooth3D, IC, emptyBox } from '../core/art.js';
+import { IC, emptyBox } from '../core/art.js';
 import { docCard, tile, bindTiles, avatar, nm } from '../components/doctor.js';
 
 const PAGE = 24;
@@ -17,11 +19,12 @@ const rememberSearch = () => { const q = S.filt.q.trim(); if (q.length < 2) retu
 export async function pageHome({ toCases = false, preset = null } = {}) {
   if (preset) Object.assign(S.filt, { q: '', area: '', spec: '', open: false, verified: false, booking: false }, preset);
   shown = PAGE;
-  const title = preset?.spec ? `أطباء ${preset.spec} في ذي قار` : preset?.area ? `أطباء الأسنان في ${preset.area}` : 'طبيب أسنانك في ذي قار، بحالاته الحقيقية';
+  const title = preset?.spec ? `أطباء ${preset.spec}` : preset?.area ? `أطباء الأسنان في ${preset.area}` : 'ابتسامتك تبدأ من هنا';
   setMeta(preset ? title : '', preset ? `${title}: الأسماء والعيادات وأوقات الدوام والحالات قبل وبعد والحجز المباشر.` : null);
   const L = S.lists;
-  setApp(`<section class="hero band">${SCENE}<div class="zig"></div><div class="wrap"><div><h1>${esc(title)}</h1>
-    <p>من أرض أور إلى ابتسامتك: ابحث عن طبيب الأسنان المناسب في الناصرية والأقضية، شاهد نتائجه قبل وبعد، واحجز موعدك مباشرة.</p>
+  const showJoin = store.get('drur_path', '') !== 'patient' && !(S.me && S.role !== 'patient');
+  setApp(`<section class="hero band"><div class="wrap"><div><span class="eyebrow">DR.UR Patients</span><h1 style="margin-top:10px">${preset ? esc(title) : 'ابتسامتك تبدأ <em>من هنا</em>'}</h1>
+    <p>${preset ? 'الأسماء والعيادات وأوقات الدوام والحالات قبل وبعد، مع الحجز المباشر.' : 'ابحث عن طبيب الأسنان المناسب، شاهد حالاته الحقيقية قبل وبعد، واحجز موعدك مباشرة. بلا حساب إذا أردت.'}</p>
     <form class="search" role="search" id="sform"><label class="sr" for="q">ابحث</label><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="اسم الطبيب، العيادة، الخدمة أو التخصص" value="${esc(S.filt.q)}">
     <label class="sr" for="area">المنطقة</label><select id="area"><option value="">كل المناطق</option>${L.areas.map(a => `<option ${a === S.filt.area ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></form>
     <div class="recent" id="recent"></div>
@@ -30,20 +33,29 @@ export async function pageHome({ toCases = false, preset = null } = {}) {
       <button class="qbtn ${S.filt.verified ? 'on' : ''}" data-f="verified" aria-pressed="${S.filt.verified}">✓ موثّق</button>
       <button class="qbtn ${S.filt.booking ? 'on' : ''}" data-f="booking" aria-pressed="${S.filt.booking}">حجز مباشر</button>
       <a class="qbtn" href="#/map">${IC.pin}الأقرب إليّ</a></div>
-    <div class="stats" id="stats"></div></div><div class="hero-art">${tooth3D()}</div></div></section>
+    <div class="stats" id="stats"></div></div>
+    <div class="hero-art"><div class="hpanel"><span class="wm"><b>DR.</b><i>UR</i></span><h3>موعدك بثلاث خطوات</h3><ol>
+      <li><span><b>ابحث</b>بالاسم أو التخصص أو المنطقة</span></li><li><span><b>قارن</b>الحالات والتقييمات وشارة التوثيق</span></li><li><span><b>احجز</b>واحصل على رقم حجز تتابعه بسهولة</span></li></ol></div></div></div></section>
   <nav class="chips scroll" aria-label="التخصص"><button class="chip" data-s="">كل التخصصات</button>${L.specs.map(s => `<button class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join('')}</nav>
-  <section class="band" id="featSec" hidden><div class="wrap"><div class="sec-head"><div><h2>أطباء مميزون</h2><p>ظهور مميّز معلن من إدارة المنصة.</p></div></div><div class="grid" id="feat"></div></div></section>
-  <section class="band" id="dir"><div class="wrap"><div class="sec-head"><div><h2>دليل الأطباء</h2><p id="cnt" aria-live="polite"></p></div>
+  <section class="band" id="featSec" hidden><div class="wrap"><div class="sec-head"><div><span class="eyebrow">مميّز</span><h2 style="margin-top:6px">أطباء مميزون</h2><p>ظهور مميّز معلن من إدارة المنصة، ولا يرتبط بشارة التوثيق.</p></div></div><div class="grid" id="feat"></div></div></section>
+  <section class="band" id="dir"><div class="wrap"><div class="sec-head"><div><span class="eyebrow">الدليل</span><h2 style="margin-top:6px">دليل الأطباء</h2><p id="cnt" aria-live="polite"></p></div>
     <div class="acts" style="margin:0"><label class="sr" for="sort">الترتيب</label><select class="sel" id="sort"><option value="top">الأنسب</option><option value="rating">الأعلى تقييماً</option><option value="cases">الأكثر حالات</option><option value="near">الأقرب إليّ</option><option value="new">الأحدث</option></select>
     <button class="btn sm" id="shareRes">مشاركة النتائج</button></div></div>
     <div id="grid" class="grid">${'<div class="sk"></div>'.repeat(6)}</div><div style="text-align:center;margin-top:16px"><button class="btn" id="more" hidden>عرض المزيد</button></div></div></section>
-  <div class="steps"></div>
-  <section class="band" id="specSec"><div class="wrap"><div class="sec-head"><div><h2>تصفّح حسب التخصص</h2></div></div><div class="spec-grid" id="specs"></div></div></section>
-  <section class="band soft" id="cases"><div class="wrap"><div class="sec-head"><div><h2>أحدث الحالات قبل وبعد</h2><p>اسحب على الصورة لمقارنة قبل وبعد. تُنشر بموافقة المرضى ودون إظهار هويتهم.</p></div></div><div id="feed" class="feed"></div></div></section>
-  <section class="band" id="tipsSec"><div class="wrap"><div class="sec-head"><div><h2>نصائح للعناية بأسنانك</h2><p>تنشرها إدارة المنصة بالتعاون مع أطباء ذي قار.</p></div></div><div id="tips" class="tips"></div></div></section>
-  <section class="band"><div class="wrap"><div class="join"><div><h2>أنت طبيب أسنان في ذي قار؟</h2><p style="opacity:.85;margin:8px 0 0">أنشئ صفحتك المهنية مجاناً واستقبل المرضى من الدليل والخارطة.</p>
-    <ul><li>صفحة باسمك ورابط خاص وبطاقة QR</li><li>حجز مواعيد داخلي بلا تداخل</li><li>معرض حالات قبل وبعد</li><li>شارة توثيق بعد مراجعة النقابة</li></ul></div>
-    <div style="display:grid;gap:10px;justify-items:start"><a class="btn pri" href="#/login?m=up">انضم كطبيب مجاناً</a><a class="btn ghost" href="#/login">لدي حساب</a></div></div></div></section>`);
+  <section class="band soft" id="specSec"><div class="wrap"><div class="sec-head"><div><span class="eyebrow">الاختصاصات</span><h2 style="margin-top:6px">تصفّح حسب التخصص</h2></div></div><div class="spec-grid" id="specs"></div>
+    <div class="sec-head" style="margin:34px 0 14px"><div><h3>حسب المنطقة</h3></div></div><div class="areas" id="areasL"></div></div></section>
+  <section class="band" id="cases"><div class="wrap"><div class="sec-head"><div><span class="eyebrow">Clinical Cases</span><h2 style="margin-top:6px">أحدث الحالات السريرية</h2><p>تُنشر بموافقة المرضى، دون إظهار هويتهم، وبعد مراجعة الإدارة.</p></div><a class="btn sm" href="#/cases">كل الحالات</a></div><div id="feed" class="feed"></div></div></section>
+  <section class="band soft" id="tipsSec"><div class="wrap"><div class="sec-head"><div class="dm-head"><span class="clock">1:00</span><div><span class="eyebrow">Dental Minute</span><h2 style="margin-top:4px">دقيقة من صحتك</h2></div></div><a class="btn sm" href="#/minute">كل النصائح</a></div><div id="tips" class="tips"></div></div></section>
+  <section class="band" id="mySec"><div class="wrap"><div class="info">
+    <div class="box"><h3>حجوزاتي</h3><p class="hint" style="margin:6px 0 12px">تابع حجزك برقم الحجز وآخر 4 أرقام من هاتفك، أو من حسابك.</p><div class="acts" style="margin:0"><a class="btn sm pri" href="#/track">متابعة حجز</a><a class="btn sm" href="#/my">حجوزاتي</a></div></div>
+    <div class="box"><h3>أسئلة شائعة</h3><div class="faq" style="margin-top:8px">
+      <details><summary>هل أحتاج حساباً للحجز؟</summary><p>لا. تقدر تحجز كضيف وتحصل على رقم حجز تتابعه. الحساب يسهّل متابعة كل حجوزاتك وتقييم مواعيدك.</p></details>
+      <details><summary>ماذا تعني شارة التوثيق؟</summary><p>أن إدارة المنصة راجعت مستندات مزاولة المهنة للطبيب. التوثيق مجاني ولا يُشترى.</p></details>
+      <details><summary>هل الحالات المعروضة حقيقية؟</summary><p>يرفعها الأطباء المعتمدون بموافقة موثّقة من المرضى، وتراجعها الإدارة قبل النشر.</p></details>
+      <details><summary>كيف ألغي موعدي؟</summary><p>من صفحة متابعة الحجز، قبل موعده.</p></details></div></div></div></div></section>
+  ${showJoin ? `<section class="band"><div class="wrap"><div class="join"><div><span class="eyebrow">DR.UR Doctors</span><h2 style="margin-top:8px">أنت طبيب أسنان؟</h2><p style="margin:8px 0 0">قدّم طلب انضمامك مجاناً. تظهر صفحتك بعد مراجعة الإدارة.</p>
+    <ul><li>صفحة مهنية برابط خاص وبطاقة QR</li><li>حجز مواعيد بلا تداخل</li><li>معرض حالات قبل وبعد</li><li>شارة توثيق بعد مراجعة المستندات</li></ul></div>
+    <div style="display:grid;gap:10px;justify-items:start"><a class="btn pri" href="#/join">انضم كطبيب</a><a class="btn ghost" href="#/login?as=doctor">لدي حساب طبيب</a></div></div></div></section>` : ''}`);
 
   $('#sort').value = S.filt.sort;
   let deb; $('#q').oninput = e => { S.filt.q = e.target.value; clearTimeout(deb); deb = setTimeout(() => { shown = PAGE; grid(); }, 160); };
@@ -65,10 +77,12 @@ export async function pageHome({ toCases = false, preset = null } = {}) {
   if (feat.length && !preset) { $('#featSec').hidden = false; $('#feat').innerHTML = feat.map(d => docCard(d)).join(''); }
   const sc = {}; D.forEach(d => sc[d.spec] = (sc[d.spec] || 0) + 1);
   $('#specs').innerHTML = L.specs.map(s => `<a class="spec" href="#/spec/${encodeURIComponent(s)}"><b>${esc(s)}</b><span>${sc[s] || 0} طبيب</span></a>`).join('');
+  const ac = {}; D.forEach(d => ac[d.area] = (ac[d.area] || 0) + 1);
+  $('#areasL').innerHTML = L.areas.map(a => `<a href="#/area/${encodeURIComponent(a)}">${esc(a)}<span>${ac[a] || 0}</span></a>`).join('');
   grid();
-  $('#feed').innerHTML = S.latest.length ? S.latest.map(c => tile(c, D.find(d => d.id === c.doctor_id))).join('') : emptyBox('لم تُنشر حالات بعد.');
+  $('#feed').innerHTML = S.latest.length ? S.latest.slice(0, 8).map(c => tile(c, D.find(d => d.id === c.doctor_id))).join('') : emptyBox('لم تُنشر حالات بعد.');
   bindTiles($('#feed'), S.latest);
-  $('#tips').innerHTML = S.tips.map(t => `<article class="tip"><h3>${esc(t.title)}</h3><p>${esc(t.body)}</p></article>`).join('');
+  $('#tips').innerHTML = S.tips.slice(0, 3).map(tipCard).join('');
   if (!S.tips.length) $('#tipsSec').hidden = true;
   if (toCases) $('#cases').scrollIntoView({ behavior: 'smooth' });
   else if (S.filt.q || S.filt.area || S.filt.spec || preset) setTimeout(() => $('#dir').scrollIntoView({ behavior: 'smooth' }), 100);

@@ -1,3 +1,4 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // الوضع التجريبي: يعمل فقط عند غياب إعدادات Supabase (بيئة التطوير)، وبياناته محلية على الجهاز
 // لا يُستخدم أبداً كبديل للخدمة الحقيقية عند فشل الاتصال.
 import { uidGen, todayBG, isoDay, normPhone } from '../core/util.js';
@@ -42,6 +43,8 @@ export function Demo() {
   const rating = id => { const r = st.reviews.filter(x => x.doctor_id === id && x.status === 'published'); if (!r.length) return { review_count: 0 }; const dist = { r1: 0, r2: 0, r3: 0, r4: 0, r5: 0 }; r.forEach(x => dist['r' + x.rating]++); return { avg_rating: r.reduce((a, x) => a + x.rating, 0) / r.length, review_count: r.length, dist }; };
   const cnt = d => ({ ...d, case_count: st.cases.filter(c => c.doctor_id === d.id && !c.hidden).length, ...rating(d.id) });
   const ok = id => st.doctors.find(d => d.id === id)?.status === 'approved';
+  const pubCase = c => (c.review_status || 'approved') === 'approved';
+  const REF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', genRef = () => { let r; do { r = 'UR-' + Array.from({ length: 6 }, () => REF[Math.floor(Math.random() * REF.length)]).join(''); } while (st.bookings.some(b => b.ref_code === r)); return r; };
   const byDate = (a, b) => String(b.created_at).localeCompare(String(a.created_at));
   const notify = (user, type, title, body, link) => user && st.notifications.unshift({ id: uidGen(), user_id: user, type, title, body, link, read_at: null, created_at: now() });
   const notifyStaff = (t, title, body, link) => Object.entries(st.roles).filter(([, r]) => ['admin', 'super_admin'].includes(r)).forEach(([id]) => notify(id, t, title, body, link));
@@ -84,9 +87,9 @@ export function Demo() {
     async lists() { return null; }, async settings() { return st.settings; },
     listDoctors: async () => st.doctors.filter(d => d.status === 'approved').map(d => cnt(pub(d))),
     async getDoctor(key, full) { const d = st.doctors.find(x => x.id === key || x.slug === String(key).toLowerCase()); if (!d || (d.status !== 'approved' && d.id !== cur?.id && !isAdmin())) return null; return cnt(full ? d : pub(d)); },
-    casesOf: async (id, p) => st.cases.filter(c => c.doctor_id === id && (!p || !c.hidden)).sort(byDate),
-    latestCases: async n => st.cases.filter(c => !c.hidden && ok(c.doctor_id)).sort(byDate).slice(0, n),
-    tips: async () => [...st.tips].sort(byDate),
+    casesOf: async (id, p) => st.cases.filter(c => c.doctor_id === id && (!p || (!c.hidden && pubCase(c)))).sort(byDate),
+    latestCases: async n => st.cases.filter(c => !c.hidden && pubCase(c) && ok(c.doctor_id)).sort(byDate).slice(0, n),
+    tips: async () => st.tips.filter(t => t.published !== false || isAdmin()).sort(byDate),
     reviewsOf: async id => st.reviews.filter(r => r.doctor_id === id && r.status === 'published').sort(byDate),
     async logEvent(doctor_id, kind) { if (doctor_id !== cur?.id && ok(doctor_id)) { st.clicks.push({ doctor_id, kind, created_at: now() }); try { save(); } catch { } } },
     async report(case_id, review_id, reason) { st.reports.push({ id: uidGen(), case_id, review_id, reason, created_at: now() }); save(); notifyStaff('report', 'بلاغ جديد', reason, '#/admin'); },
@@ -96,10 +99,11 @@ export function Demo() {
       if (String(name).trim().length < 2) throw new Error('اكتب اسمك (حرفان على الأقل)');
       const d = st.doctors.find(x => x.id === doctor_id), day = isoDay(new Date(+new Date(start) + 3 * 36e5));
       if (!slotsFor(doctor_id, day).some(s => s.slot_start === new Date(start).toISOString())) throw new Error('هذا الموعد لم يعد متاحاً، اختر موعداً آخر');
-      const b = { id: uidGen(), token: uidGen(), doctor_id, patient_id: cur?.id || null, patient_name: name.trim(), patient_phone: ph, note, start_at: new Date(start).toISOString(), end_at: new Date(+new Date(start) + d.slot_minutes * 6e4).toISOString(), status: 'pending', created_at: now() };
+      const b = { id: uidGen(), token: uidGen(), ref_code: genRef(), doctor_id, patient_id: cur?.id || null, patient_name: name.trim(), patient_phone: ph, note, start_at: new Date(start).toISOString(), end_at: new Date(+new Date(start) + d.slot_minutes * 6e4).toISOString(), status: 'pending', created_at: now() };
       st.bookings.push(b); st.clicks.push({ doctor_id, kind: 'book', created_at: now() }); notify(doctor_id, 'booking_new', 'طلب حجز جديد من ' + b.patient_name, '', '#/dash'); save();
       return { token: b.token, booking_id: b.id, start_at: b.start_at, status: b.status };
     },
+    async findBooking(ref, last4) { const b = st.bookings.find(x => x.ref_code === String(ref).trim().toUpperCase() && String(last4).trim().length === 4 && x.patient_phone.endsWith(String(last4).trim())); return b ? b.token : null; },
     async getBooking(t) { const b = bk(t); if (!b) return null; const d = st.doctors.find(x => x.id === b.doctor_id); const r = st.reviews.find(x => x.booking_id === b.id); return { ...b, doctor: pub(d), review: r ? { rating: r.rating, comment: r.comment } : null }; },
     async cancelBooking(t) { const b = bk(t); if (!b || !['pending', 'confirmed'].includes(b.status) || new Date(b.start_at) <= new Date()) throw new Error('لا يمكن إلغاء هذا الحجز'); b.status = 'cancelled'; b.cancelled_by = 'patient'; notify(b.doctor_id, 'booking_cancelled', 'ألغى ' + b.patient_name + ' حجزه', '', '#/dash'); save(); },
     async acceptProposal(t) { const b = bk(t); if (!b?.proposed_start_at) throw new Error('لا يوجد موعد بديل مقترح'); const d = st.doctors.find(x => x.id === b.doctor_id); b.start_at = b.proposed_start_at; b.end_at = new Date(+new Date(b.start_at) + d.slot_minutes * 6e4).toISOString(); b.proposed_start_at = null; b.status = 'confirmed'; save(); },
@@ -109,13 +113,14 @@ export function Demo() {
     async saveProfile(p) { st.users_meta = st.users_meta || {}; st.users_meta[cur.id] = p; save(); },
     async saveDoctor(d) {
       if (d.slug && st.doctors.some(x => x.slug === d.slug && x.id !== cur.id)) throw new Error('duplicate key doctors_slug_uidx');
-      const i = st.doctors.findIndex(x => x.id === cur.id), o = st.doctors[i] || {}; const row = { ...o, ...d, id: cur.id, status: o.status || 'pending', verified: !!o.verified, featured: !!o.featured, created_at: o.created_at || now(), updated_at: now() };
+      const i = st.doctors.findIndex(x => x.id === cur.id), o = st.doctors[i] || {}; const reapply = o.status === 'rejected'; const row = { ...o, ...d, id: cur.id, status: reapply ? 'pending' : (o.status || 'pending'), status_note: reapply ? null : (o.status_note || null), verified: !!o.verified, featured: !!o.featured, created_at: o.created_at || now(), updated_at: now() };
+      if (reapply) { notifyStaff('doctor_request', 'إعادة تقديم طلب: ' + row.name, '', '#/admin/req'); audit('doctor.reapply', 'doctors', cur.id); }
       if (i < 0) { st.doctors.push(row); notifyStaff('doctor_request', 'طلب انضمام جديد: ' + row.name, '', '#/admin'); } else st.doctors[i] = row; save();
     },
     async updateMyDoctor(p) { Object.assign(st.doctors.find(x => x.id === cur.id), p); save(); },
     upload: blob => blob2url(blob), uploadDoc: (f, blob) => blob2url(blob || f), docUrl: async p => p,
-    async addCase(c) { st.cases.push({ ...c, id: uidGen(), doctor_id: cur.id, hidden: false, consent_confirmed: true, created_at: now() }); save(); },
-    async updateCase(id, p) { const c = st.cases.find(x => x.id === id); if (!c || (c.doctor_id !== cur.id && !isStaff())) deny(); const { hidden, hidden_reason, ...rest } = p; Object.assign(c, isStaff() ? p : rest); save(); },
+    async addCase(c) { if (!ok(cur.id)) throw new Error('لا يمكن إضافة حالات قبل اعتماد صفحتك من الإدارة'); st.cases.push({ ...c, id: uidGen(), doctor_id: cur.id, hidden: false, consent_confirmed: true, review_status: 'pending', created_at: now() }); notifyStaff('case_review', 'حالة جديدة بانتظار المراجعة', c.title, '#/admin/cases'); save(); },
+    async updateCase(id, p) { const c = st.cases.find(x => x.id === id); if (!c || (c.doctor_id !== cur.id && !isStaff())) deny(); const { hidden, hidden_reason, review_status, review_note, ...rest } = p; const changed = ['title', 'note', 'cat', 'sessions'].some(k => k in rest && rest[k] !== c[k]); Object.assign(c, isStaff() ? p : rest); if (!isStaff() && changed) { c.review_status = 'pending'; c.review_note = null; } save(); },
     async deleteCase(c) { st.cases = st.cases.filter(x => x.id !== c.id); save(); },
     async stats(days) {
       const out = [], t0 = todayBG(); for (let i = days - 1; i >= 0; i--) { const d = isoDay(new Date(+t0 - i * 864e5)); const cl = st.clicks.filter(c => c.doctor_id === cur.id && isoDay(new Date(+new Date(c.created_at) + 3 * 36e5)) === d); out.push({ day: d, views: cl.filter(c => c.kind === 'view').length, wa: cl.filter(c => c.kind === 'wa').length, calls: cl.filter(c => c.kind === 'call').length, books: cl.filter(c => c.kind === 'book').length, shares: cl.filter(c => c.kind === 'share').length }); }
@@ -150,7 +155,7 @@ export function Demo() {
     verificationQueue: async () => { if (!isAdmin()) deny(); return st.verifications.map(v => ({ ...v, doctors: st.doctors.find(d => d.id === v.doctor_id) })).sort(byDate); },
     async decideVerification(id, status, note) { if (!isAdmin()) deny(); const v = st.verifications.find(x => x.id === id); v.status = status; v.review_note = note; v.reviewed_by = cur.id; v.reviewed_at = now(); if (status === 'approved') { const d = st.doctors.find(x => x.id === v.doctor_id); d.verified = true; d.verified_at = now(); } audit('verification.' + status, 'verification_requests', id, { note }); notify(v.doctor_id, 'verification', status === 'approved' ? 'تم توثيق حسابك ✓' : status === 'rejected' ? 'رُفض طلب التوثيق' : 'الإدارة تطلب مستندات إضافية', note, '#/dash'); save(); },
     allCases: async () => { if (!isStaff()) deny(); return [...st.cases].sort(byDate); },
-    async setCase(id, p) { if (!isStaff()) deny(); Object.assign(st.cases.find(c => c.id === id), p); audit(p.hidden ? 'case.hide' : 'case.unhide', 'cases', id); save(); },
+    async setCase(id, p) { if (!isStaff()) deny(); const c = st.cases.find(x => x.id === id); Object.assign(c, p); if ('review_status' in p) { c.reviewed_at = now(); audit('case.' + p.review_status, 'cases', id); notify(c.doctor_id, 'case_review', p.review_status === 'approved' ? 'نُشرت حالتك ✓' : 'لم تُقبل حالتك', c.title + (p.review_note ? ' — ' + p.review_note : ''), '#/dash/cases'); } else audit(p.hidden ? 'case.hide' : 'case.unhide', 'cases', id); save(); },
     allReviews: async () => { if (!isStaff()) deny(); return st.reviews.map(r => ({ ...r, doctors: st.doctors.find(d => d.id === r.doctor_id) })).sort(byDate); },
     async setReview(id, status, reason) { if (!isStaff()) deny(); Object.assign(st.reviews.find(r => r.id === id), { status, hidden_reason: reason }); audit('review.' + status, 'reviews', id); save(); },
     reports: async () => { if (!isStaff()) deny(); return [...st.reports].sort(byDate); },

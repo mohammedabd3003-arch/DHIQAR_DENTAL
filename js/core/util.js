@@ -1,3 +1,4 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // أدوات عامة: DOM، النصوص، الوقت بتوقيت بغداد، الهاتف، الرسائل
 import { publicBase, nativeShare } from './native.js';
 export const $ = s => document.querySelector(s);

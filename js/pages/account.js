@@ -1,3 +1,4 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // حذف الحساب: صفحة واحدة لكل الأدوار — رابطها ثابت (#/delete-account) لتستخدمه المتاجر وصفحة الخصوصية
 import { $, esc, errMsg, setApp, setMeta } from '../core/util.js';
 import { S } from '../core/state.js';

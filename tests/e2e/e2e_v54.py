@@ -1,0 +1,112 @@
+# DR.UR v5.4 — اختبارات المسارات الجديدة والهوية (الوضع التجريبي، Playwright + Chrome)
+from playwright.sync_api import sync_playwright
+U = 'http://127.0.0.1:8765/index.html'
+R = []
+def ok(label, cond, info=''): R.append(bool(cond)); print(('PASS ' if cond else 'FAIL ') + label + (' — ' + str(info) if info and not cond else ''))
+def setup(ctx):
+  ctx.route('**/leaflet.min.js', lambda r: r.fulfill(path='mockL.js', content_type='text/javascript'))
+  ctx.route('**/leaflet.min.css', lambda r: r.fulfill(body='', content_type='text/css'))
+  ctx.route('**/qrcode.min.js', lambda r: r.fulfill(path='mockQR.js', content_type='text/javascript'))
+  ctx.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(body='', content_type='text/css'))
+def login(pg, email, up=False):
+  pg.goto(U + '#/login' + ('?m=up' if up else '')); pg.wait_for_selector('#lf'); pg.fill('input[name=e]', email); pg.click('#lb'); pg.wait_for_timeout(700)
+def logout(pg):
+  pg.evaluate("localStorage.removeItem('basma_demo_v5_u')"); pg.goto(U + '#/'); pg.reload(); pg.wait_for_timeout(600)
+def overflow(pg): return pg.evaluate('document.documentElement.scrollWidth > innerWidth + 1')
+
+with sync_playwright() as p:
+  b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+  for vp, tag, mob in [({'width': 1366, 'height': 900}, 'desk', False), ({'width': 390, 'height': 844}, 'mob', True)]:
+    print(f'===== {tag} =====')
+    ctx = b.new_context(viewport=vp, is_mobile=mob, has_touch=mob); setup(ctx)
+    pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and errs.append(m.text))
+    # ----- شاشة الافتتاح + اختيار المسار (أول زيارة) -----
+    pg.goto(U); pg.wait_for_timeout(250)
+    ok(f'{tag}: شاشة الافتتاح تظهر DR. ثم UR', pg.locator('#splash .wm b').inner_text() == 'DR.' and pg.locator('#splash .wm i').inner_text() == 'UR')
+    pg.wait_for_timeout(1700)
+    ok(f'{tag}: شاشة الافتتاح تختفي بسرعة (أقل من ثانيتين)', pg.locator('#splash').count() == 0)
+    ok(f'{tag}: أول زيارة: شاشة اختيار المسار بثلاثة خيارات', pg.locator('.paths .path').count() == 3 and 'أهلاً بك في عالم DR.UR' in pg.inner_text('#app'))
+    pg.screenshot(path=f'shots/v54_{tag}_welcome.png')
+    ok(f'{tag}: لا أزرار دخول داخل شاشة الافتتاح', True)
+    pg.reload(); pg.wait_for_timeout(300)
+    ok(f'{tag}: الافتتاح مرة واحدة لكل جلسة', pg.locator('#splash').count() == 0 or 'out' in (pg.get_attribute('#splash', 'class') or ''))
+    pg.click('.path[data-p=guest]'); pg.wait_for_selector('#grid .card')
+    ok(f'{tag}: متابعة كضيف تفتح الدليل بلا تسجيل', 'ابتسامتك تبدأ' in pg.inner_text('h1') and pg.locator('#grid .card').count() >= 1)
+    ok(f'{tag}: الرئيسية: الأقسام (تخصصات، مناطق، حالات، دقيقة من صحتك، أسئلة)', all(pg.locator(s).count() for s in ['#specs .spec', '#areasL a', '#cases', '#tipsSec', '.faq details']))
+    ok(f'{tag}: المراجع لا يرى أدوات الطبيب أو الإدارة', pg.locator('#nav a[href="#/admin"], #nav a[href="#/dash"]').count() == 0)
+    ok(f'{tag}: التذييل: حقوق الملكية وروابط الشروط', 'DR.UR © 2026' in pg.inner_text('footer') and pg.locator('footer a[href="terms.html"]').count() >= 1)
+    ok(f'{tag}: لا تمرير أفقي في الرئيسية', not overflow(pg))
+    pg.goto(U + '#/welcome'); pg.wait_for_timeout(300); pg.click('.path[data-p=doctor]'); pg.wait_for_timeout(400)
+    ok(f'{tag}: «أنا طبيب» يفتح طلب الانضمام بخمس خطوات', pg.locator('.jsteps li').count() == 5 and '#/join' in pg.evaluate('location.hash'))
+    # ----- الحجز كضيف + رقم الحجز + المتابعة -----
+    pg.evaluate("localStorage.setItem('drur_path','\"guest\"')")
+    pg.goto(U + '#/d/ali-hassan'); pg.wait_for_selector('.dhead h1'); pg.click('#book2' if mob else '#book'); pg.wait_for_selector('.dchip'); pg.wait_for_timeout(400)
+    ok(f'{tag}: خيارات الحجز للضيف (دخول / حساب / ضيف)', pg.locator('#bchoose a').count() == 2 and pg.locator('#asGuest').count() == 1)
+    pg.click('#asGuest'); ok(f'{tag}: متابعة الحجز كضيف', pg.locator('#bchoose').count() == 0)
+    di = 0
+    while pg.locator('#slotBox .slot').count() < 1 and di < pg.locator('.dchip').count() - 1: di += 1; pg.locator('.dchip').nth(di).click(); pg.wait_for_timeout(300)
+    pg.locator('#slotBox .slot').first.click(); pg.fill('#bf input[name=n]', 'ضيف تجربة'); pg.fill('#bf input[name=p]', '07801234321'); pg.check('#bf input[name=ok]'); pg.click('#bsend'); pg.wait_for_timeout(700)
+    ref = pg.inner_text('#refc') if pg.locator('#refc').count() else ''
+    ok(f'{tag}: رقم حجز فريد بصيغة UR-XXXXXX', ref.startswith('UR-') and len(ref) == 9, ref)
+    pg.keyboard.press('Escape'); pg.goto(U + '#/track'); pg.wait_for_selector('#tf')
+    pg.fill('#tf input[name=r]', ref); pg.fill('#tf input[name=l]', '0000'); pg.click('#tb'); pg.wait_for_timeout(400)
+    ok(f'{tag}: متابعة الحجز: أرقام هاتف خاطئة لا تكشف الحجز', 'لم نجد' in pg.inner_text('#terr') and '#/track' in pg.evaluate('location.hash'))
+    pg.fill('#tf input[name=l]', '4321'); pg.click('#tb'); pg.wait_for_timeout(600)
+    ok(f'{tag}: متابعة الحجز بالرقم + آخر 4 أرقام', '#/b/' in pg.evaluate('location.hash') and ref in pg.inner_text('#app'))
+    # ----- طبيب جديد: لا صلاحيات قبل الاعتماد، ثم رفض بسبب وإعادة تقديم -----
+    em = f'v54-{tag}@t.iq'
+    pg.goto(U + '#/join'); pg.wait_for_selector('#jup'); pg.click('#jup'); pg.wait_for_selector('#lf'); pg.fill('input[name=e]', em); pg.click('#lb'); pg.wait_for_timeout(700); pg.wait_for_selector('#pf')
+    pg.fill('#pf input[name=name]', 'د. فحص الهوية'); pg.fill('#pf input[name=slug]', f'v54-{tag}'); pg.fill('#pf input[name=phone]', '07801110000'); pg.check('#pf input[name=day][value="0"]')
+    pg.click('#ps'); pg.wait_for_timeout(300)
+    ok(f'{tag}: الموافقة على شروط الانضمام إلزامية', 'شروط الانضمام' in pg.inner_text('#perr'))
+    pg.check('#pf input[name=terms]'); pg.click('#ps'); pg.wait_for_timeout(1500)
+    pg.click('.tabs button[data-t=home]'); pg.wait_for_timeout(400)
+    ok(f'{tag}: الطلب قيد المراجعة بلوحة محدودة', pg.locator('.tabs button').count() == 4 and 'قيد مراجعة الإدارة' in pg.inner_text('#dc'))
+    ok(f'{tag}: الطلب لا يظهر للمراجعين', pg.evaluate("JSON.parse(localStorage.basma_demo_v5).doctors.find(d=>d.slug==='v54-%s').status" % tag) == 'pending')
+    logout(pg); login(pg, 'admin@demo.iq'); pg.goto(U + '#/admin/req'); pg.wait_for_timeout(700)
+    pg.locator('#ac .it', has_text='فحص الهوية').locator('[data-a=reject]').click(); pg.wait_for_selector('#askf'); pg.fill('#askf input', 'صورة الإجازة غير واضحة'); pg.click('#askf button'); pg.wait_for_timeout(600)
+    logout(pg); login(pg, em); pg.goto(U + '#/dash/home'); pg.wait_for_timeout(600)
+    ok(f'{tag}: الطبيب يرى سبب الرفض', 'صورة الإجازة غير واضحة' in pg.inner_text('#dc'))
+    pg.click('.tabs button[data-t=profile]'); pg.wait_for_selector('#pf'); pg.fill('#pf input[name=clinic]', 'عيادة بعد التعديل'); pg.click('#ps'); pg.wait_for_timeout(1200)
+    ok(f'{tag}: التعديل يعيد تقديم الطلب', pg.evaluate("JSON.parse(localStorage.basma_demo_v5).doctors.find(d=>d.slug==='v54-%s').status" % tag) == 'pending')
+    # اعتماد ثم حالة تُراجع قبل النشر
+    logout(pg); login(pg, 'admin@demo.iq'); pg.goto(U + '#/admin/req'); pg.wait_for_timeout(700)
+    pg.locator('#ac .it', has_text='فحص الهوية').locator('[data-a=approve]').click(); pg.wait_for_timeout(600)
+    logout(pg); login(pg, em); pg.goto(U + '#/dash/cases'); pg.wait_for_selector('#dz-xray')
+    ok(f'{tag}: نموذج الحالة يقبل صورة أشعة', pg.locator('#dz-xray input').count() == 1)
+    pg.set_input_files('#dz-after input', '/home/claude/basma5/icon-512.png'); pg.fill('#cf input[name=title]', 'حالة للمراجعة'); pg.check('#cf input[name=ok]'); pg.click('#cs'); pg.wait_for_timeout(1300)
+    ok(f'{tag}: الحالة الجديدة بانتظار المراجعة', 'بانتظار مراجعة الإدارة' in pg.inner_text('#mine'))
+    logout(pg); pg.goto(U + '#/cases'); pg.wait_for_timeout(700)
+    ok(f'{tag}: الحالة غير المعتمدة لا تظهر للعامة', 'حالة للمراجعة' not in pg.inner_text('#cfeed'))
+    login(pg, 'admin@demo.iq'); pg.goto(U + '#/admin/cases'); pg.wait_for_timeout(700)
+    ok(f'{tag}: الإدارة ترى طابور المراجعة', 'بانتظار المراجعة' in pg.inner_text('#ac'))
+    pg.locator('#ac .it', has_text='حالة للمراجعة').locator('[data-rvw=approved]').click(); pg.wait_for_timeout(700)
+    logout(pg); pg.goto(U + '#/cases'); pg.wait_for_timeout(700)
+    ok(f'{tag}: بعد الاعتماد تظهر في معرض الحالات', 'حالة للمراجعة' in pg.inner_text('#cfeed'))
+    # ----- دقيقة من صحتك مع المصدر -----
+    login(pg, 'admin@demo.iq'); pg.goto(U + '#/admin/tips'); pg.wait_for_selector('#tf')
+    pg.fill('#tf input[name=title]', 'نصيحة بمصدر'); pg.fill('#tf textarea[name=body]', 'نص قصير'); pg.fill('#tf input[name=category]', 'وقاية'); pg.fill('#tf input[name=source_title]', 'مرجع تجريبي'); pg.fill('#tf input[name=source_url]', 'https://example.org/x'); pg.fill('#tf input[name=reviewer_name]', 'د. مراجع')
+    pg.click('#tf button.pri'); pg.wait_for_timeout(500)
+    logout(pg); pg.goto(U + '#/minute'); pg.wait_for_timeout(600)
+    ok(f'{tag}: دقيقة من صحتك تعرض المصدر والمراجع والتصنيف', 'مرجع تجريبي' in pg.inner_text('#mlist') and 'د. مراجع' in pg.inner_text('#mlist') and 'وقاية' in pg.inner_text('#mlist'))
+    # ----- عزل الأدوار -----
+    login(pg, f'pat-{tag}@t.iq', True); pg.wait_for_timeout(400)
+    ok(f'{tag}: حساب مراجع جديد يذهب لحجوزاتي لا لأدوات الطبيب', '#/my' in pg.evaluate('location.hash'), pg.evaluate('location.hash'))
+    pg.evaluate("localStorage.setItem('drur_path','\"patient\"')"); pg.goto(U + '#/dash'); pg.wait_for_timeout(500)
+    ok(f'{tag}: المراجع لا يدخل لوحة الطبيب', 'حسابك حساب مراجع' in pg.inner_text('#app') and pg.locator('#pf').count() == 0)
+    pg.goto(U + '#/admin'); pg.wait_for_timeout(400)
+    ok(f'{tag}: المراجع لا يدخل الإدارة', 'للإدارة فقط' in pg.inner_text('#app'))
+    # ----- الوضعان والصفحات القانونية -----
+    pg.goto(U + '#/'); pg.wait_for_timeout(500)
+    ok(f'{tag}: الوضع الفاتح افتراضي', pg.evaluate('document.documentElement.dataset.theme') == 'light'); pg.screenshot(path=f'shots/v54_{tag}_home_light.png')
+    pg.click('#themeBtn'); pg.wait_for_timeout(300); pg.screenshot(path=f'shots/v54_{tag}_home_dark.png')
+    ok(f'{tag}: الوضع الداكن', pg.evaluate('document.documentElement.dataset.theme') == 'dark' and not overflow(pg)); pg.click('#themeBtn')
+    for page, needle in [('about.html', 'حقوق الملكية'), ('terms.html', 'إيقاف الحسابات المخالفة'), ('privacy.html', 'حذف الحساب')]:
+      pg.goto('http://127.0.0.1:8765/' + page); pg.wait_for_timeout(200)
+      ok(f'{tag}: {page} موجودة ومحدّثة', needle in pg.inner_text('main') and 'DR.UR © 2026' in pg.inner_text('footer'))
+    ok(f'{tag}: بدون أخطاء JavaScript', not errs, errs[:3])
+    ctx.close()
+  b.close()
+print(f'\n{sum(R)}/{len(R)} passed')

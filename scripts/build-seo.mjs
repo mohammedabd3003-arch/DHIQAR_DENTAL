@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // يولّد صفحات ثابتة قابلة للفهرسة لكل طبيب وتخصص ومنطقة + sitemap.xml + robots.txt
 // البيانات العامة فقط (الأطباء المقبولون) عبر المفتاح العام. لا أسرار.
 // التشغيل: SUPABASE_URL=... SUPABASE_ANON_KEY=... SITE_URL=https://user.github.io/REPO node scripts/build-seo.mjs

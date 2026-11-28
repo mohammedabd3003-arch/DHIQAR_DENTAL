@@ -1,14 +1,18 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // الدخول والتسجيل واستعادة كلمة المرور
-import { $, $$, toast, errMsg, setApp, setMeta, wrapMsg } from '../core/util.js';
+import { $, $$, toast, errMsg, setApp, setMeta, wrapMsg, store } from '../core/util.js';
 import { S } from '../core/state.js';
 
 export function pageLogin(params, refreshUser) {
-  if (S.me) { location.hash = S.role === 'patient' ? '#/my' : '#/dash'; return; }
+  // as=doctor: مسار «أنا طبيب» (بعد الدخول يكمل طلب الانضمام) · next: صفحة الرجوع بعد الدخول
+  const asDoc = params.get('as') === 'doctor', next = (params.get('next') || '').replace(/[^\w/-]/g, '');
+  const after = () => { location.hash = next ? '#/' + next : asDoc && !['admin', 'super_admin', 'moderator'].includes(S.role) ? '#/dash' : S.role === 'patient' ? '#/my' : '#/dash'; };
+  if (S.me) { after(); return; }
   setMeta('دخول');
   let mode = params.get('m') === 'up' ? 'up' : 'in';
   const draw = () => {
-    setApp(`<section class="band"><div class="wrap auth"><h1 style="font-size:28px;margin-bottom:6px">${mode === 'in' ? 'تسجيل الدخول' : 'إنشاء حساب'}</h1>
-      <p style="color:var(--muted);margin:0 0 18px">${mode === 'in' ? 'للأطباء والمرضى والإدارة.' : 'حساب واحد للمريض والطبيب. بعد التسجيل يمكنك إنشاء صفحة طبيب تظهر بعد موافقة الإدارة.'}</p>
+    setApp(`<section class="band"><div class="wrap auth"><h1 style="font-size:28px;margin-bottom:6px">${mode === 'in' ? 'تسجيل الدخول' : asDoc ? 'حساب طبيب جديد' : 'حساب مراجع جديد'}</h1>
+      <p style="color:var(--muted);margin:0 0 18px">${mode === 'in' ? (asDoc ? 'ادخل لتكمل طلب انضمامك أو لوحة عيادتك.' : 'للمراجعين والأطباء والإدارة.') : asDoc ? 'الخطوة الأولى من طلب الانضمام. صلاحيات الطبيب لا تُفتح إلا بعد اعتماد الإدارة.' : 'لتتابع حجوزاتك وتقيّم مواعيدك. التصفح والحجز ممكنان بدون حساب أيضاً.'}</p>
       <div class="seg" role="tablist"><button data-m="in" role="tab" class="${mode === 'in' ? 'on' : ''}">تسجيل الدخول</button><button data-m="up" role="tab" class="${mode === 'up' ? 'on' : ''}">حساب جديد</button></div>
       <form class="f box" id="lf" novalidate><label>البريد الإلكتروني<input name="e" type="email" required dir="ltr" autocomplete="email" inputmode="email"></label>
       <label>كلمة المرور<input name="p" type="password" ${S.api.mode === 'live' ? `required minlength="${mode === 'up' ? 8 : 6}"` : ''} dir="ltr" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}"></label>
@@ -26,7 +30,7 @@ export function pageLogin(params, refreshUser) {
       try {
         if (mode === 'in') await S.api.signIn(email, pw);
         else { const r = await S.api.signUp(email, pw); if (r === 'confirm') { setApp(wrapMsg('أرسلنا رسالة تفعيل إلى بريدك. افتحها ثم ارجع وسجّل الدخول. تحقق من مجلد الرسائل غير المرغوبة.')); return; } }
-        await refreshUser(); location.hash = S.role === 'patient' && mode === 'in' ? '#/my' : '#/dash';
+        await refreshUser(); after();
       } catch (er) { err.textContent = errMsg(er); b.disabled = false; }
     };
   };

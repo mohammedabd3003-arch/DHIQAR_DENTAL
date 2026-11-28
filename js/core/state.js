@@ -1,3 +1,4 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // الحالة المشتركة للتطبيق
 import { store } from './util.js';
 export const FALLBACK = {

@@ -1,0 +1,25 @@
+DR.UR — Proprietary Software License
+Copyright (c) 2026 DR.UR (دكتور أور). All rights reserved.
+
+This repository and everything in it — source code, database migrations,
+designs, the DR.UR name and logo, visual identity, icons, and original
+written content — are the proprietary property of the owner of DR.UR.
+
+This is NOT open-source software. No licence is granted to copy, modify,
+merge, publish, distribute, sublicense, sell, or create derivative works
+from any part of this project, or to use the DR.UR name or logo, without
+the prior written permission of the copyright owner.
+
+Viewing this repository, or the site's source code in a web browser,
+grants no rights to reuse it. Third-party libraries used by the project
+(Supabase JS, Leaflet, qrcodejs, Capacitor, Google Fonts) remain under
+their own licences.
+
+Personal data of doctors and patients processed by the platform belongs
+to them and is governed by the Privacy Policy (privacy.html), not by
+this licence.
+
+This licence notice does not replace formal trademark registration.
+
+جميع الحقوق محفوظة. لا يجوز نسخ أو إعادة إنتاج أو توزيع أي جزء من هذا
+المشروع أو استخدام علامته التجارية دون إذن خطي من مالك الحقوق.

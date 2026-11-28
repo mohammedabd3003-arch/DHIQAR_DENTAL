@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // يضيف صلاحيات ورسائل الأذونات ورابط التطبيق إلى مشروعي android/ و ios/ بعد `npx cap add`.
 // آمن للتكرار: لا يضيف شيئاً موجوداً، ولا يمس أي شيء آخر.
 import { readFile, writeFile, access } from 'node:fs/promises';

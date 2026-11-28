@@ -1,6 +1,6 @@
 {
   "appId": "iq.drur.app",
-  "appName": "دكتور أور",
+  "appName": "DR.UR",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
@@ -15,12 +15,12 @@
     "SplashScreen": {
       "launchShowDuration": 1200,
       "launchAutoHide": true,
-      "backgroundColor": "#06141E",
+      "backgroundColor": "#17232D",
       "showSpinner": false
     },
     "StatusBar": {
-      "style": "DARK",
-      "backgroundColor": "#06141E",
+      "style": "LIGHT",
+      "backgroundColor": "#F6F5F0",
       "overlaysWebView": false
     },
     "Keyboard": {

@@ -1,3 +1,4 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // الحجز: نافذة اختيار اليوم والموعد، صفحة متابعة الحجز، حجوزاتي
 import { $, $$, esc, todayBG, isoDay, DAYS, MONTHS, hm, fullWhen, validPhone, toast, errMsg, openModal, closeModal, setApp, setMeta, wrapMsg, waLink, telLink, docHref, copy, baseUrl, hasLoc } from '../core/util.js';
 import { S, BSTATUS, myTokens, saveToken } from '../core/state.js';
@@ -10,6 +11,7 @@ export function openBooking(d) {
   let day = null, slot = null;
   openModal(`<div class="tx"><div class="stepper"><i class="on"></i><i id="st2"></i><i id="st3"></i></div>
     <h2 style="margin-bottom:4px">حجز موعد</h2><p class="hint" style="margin:0 0 14px">${esc(d.title || 'د.')} ${esc(d.name)} · ${esc(d.clinic || d.area)} · مدة الموعد ${d.slot_minutes || 20} دقيقة</p>
+    ${S.me ? '' : `<div class="bchoose" id="bchoose"><span class="hint" style="margin:0">كيف تريد الحجز؟</span><div class="acts"><a class="btn sm" href="#/login?next=d/${encodeURIComponent(d.slug || d.id)}">تسجيل الدخول</a><a class="btn sm" href="#/login?m=up&next=d/${encodeURIComponent(d.slug || d.id)}">حساب مراجع جديد</a><button class="btn sm pri" type="button" id="asGuest">متابعة كضيف</button></div><span class="hint" style="margin:0">كضيف: تحصل على رقم حجز تتابعه بآخر 4 أرقام من هاتفك.</span></div>`}
     <h3 style="font-size:15px;margin-bottom:8px">اختر اليوم</h3>
     <div class="days14" id="days">${days.length ? days.map(dt => `<button class="dchip" data-d="${isoDay(dt)}"><span>${DAYS[dt.getUTCDay()]}</span><b>${dt.getUTCDate()}</b><span>${MONTHS[dt.getUTCMonth()]}</span></button>`).join('') : '<p class="hint">لا توجد أيام دوام محددة.</p>'}</div>
     <div id="slotBox" style="margin-top:16px"></div><div id="formBox"></div></div>`);
@@ -42,15 +44,17 @@ export function openBooking(d) {
         try { localStorage.setItem('basma_patient', JSON.stringify({ n: f.get('n'), p: f.get('p') })); } catch { }
         saveToken(r.token, { doctor: d.name, start_at: r.start_at });
         const link = baseUrl() + '#/b/' + r.token;
+        let rc = ''; try { rc = (await S.api.getBooking(r.token))?.ref_code || ''; } catch { }
         $('#mbox').querySelector('.tx').innerHTML = `<div style="text-align:center;display:grid;gap:12px;justify-items:center;padding:10px 0">
           <div style="width:72px;height:72px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-size:36px">✓</div>
-          <h2>وصل طلبك للعيادة</h2><p style="margin:0">${fullWhen(r.start_at)}<br><span class="hint">الحالة: ${BSTATUS.pending}. ستصلك النتيجة في صفحة متابعة الحجز.</span></p>
+          <h2>وصل طلبك للعيادة</h2>${rc ? `<div style="display:grid;gap:4px;justify-items:center"><span class="hint">رقم حجزك</span><span class="ref" id="refc">${esc(rc)}</span></div>` : ''}<p style="margin:0">${fullWhen(r.start_at)}<br><span class="hint">الحالة: ${BSTATUS.pending}. ستصلك النتيجة في صفحة متابعة الحجز.</span></p>
           <a class="btn pri" href="#/b/${esc(r.token)}">متابعة الحجز</a><button class="btn sm" id="cpl">نسخ رابط المتابعة</button>
-          <p class="hint">احفظ الرابط: هو طريقتك لمتابعة الحجز أو إلغائه${S.me ? '' : ' من أي جهاز'}.</p></div>`;
+          <p class="hint">احفظ رقم الحجز أو الرابط: تتابع بهما الحجز أو تلغيه${S.me ? '' : ' من أي جهاز (من «متابعة حجز» برقم الحجز وآخر 4 أرقام من هاتفك)'}.</p></div>`;
         $('#cpl').onclick = () => copy(link);
       } catch (er) { err.textContent = errMsg(er); b.disabled = false; b.textContent = 'إرسال طلب الحجز'; if (/متاح|سبقك/.test(er.message)) $(`#days .dchip[data-d="${day}"]`)?.click(); }
     };
   }
+  $('#asGuest') && ($('#asGuest').onclick = () => $('#bchoose').remove());
   $('#days .dchip')?.click();
 }
 
@@ -59,7 +63,7 @@ export async function pageTrack(token) {
   let b; try { b = await S.api.getBooking(token); } catch (er) { return setApp(wrapMsg(errMsg(er))); }
   if (!b) return setApp(wrapMsg('لم نجد هذا الحجز. تأكد من الرابط.'));
   const d = b.doctor, active = ['pending', 'confirmed'].includes(b.status) && new Date(b.start_at) > new Date();
-  setApp(`<section class="band"><div class="wrap" style="max-width:720px"><div class="sec-head"><div><h1 style="font-size:28px">حجزك</h1><p>رقم المتابعة محفوظ في هذا الرابط فقط، لا تشاركه.</p></div><span class="bstat ${b.status}">${BSTATUS[b.status]}</span></div>
+  setApp(`<section class="band"><div class="wrap" style="max-width:720px"><div class="sec-head"><div><h1 style="font-size:28px">حجزك</h1><p>${b.ref_code ? `رقم الحجز: <span class="ref" style="font-size:15px;padding:4px 10px">${esc(b.ref_code)}</span> · ` : ''}لا تشارك رابط هذه الصفحة.</p></div><span class="bstat ${b.status}">${BSTATUS[b.status]}</span></div>
     <div class="box" style="display:grid;gap:14px">
       <a class="card" href="${docHref(d)}">${avatar(d)}<div><b>${esc(d.name)}</b><span class="sub">${esc(d.spec)} · ${esc(d.clinic || d.area)}</span></div></a>
       <div class="tiles" style="margin:0"><div class="tile"><span>الموعد</span><b style="font-size:20px">${hm(b.start_at)}</b><span>${fullWhen(b.start_at).split(' · ')[0]}</span></div><div class="tile"><span>باسم</span><b style="font-size:20px">${esc(b.patient_name)}</b></div></div>

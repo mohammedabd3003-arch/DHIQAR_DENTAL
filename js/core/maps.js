@@ -1,3 +1,4 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // الخرائط: تحميل Leaflet عند الحاجة، علامات الأطباء، GPS
 import { initial } from '../components/doctor.js';
 import { LIB, isNative } from './native.js';

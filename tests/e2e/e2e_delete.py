@@ -6,13 +6,14 @@ def ok(n, c): res.append(bool(c)); print(('PASS ' if c else 'FAIL ') + n)
 def login(pg, e, up=False):
     pg.goto(U + '#/login' + ('?m=up' if up else '')); pg.wait_for_selector('#lf'); pg.fill('input[name=e]', e); pg.click('#lb'); pg.wait_for_timeout(700)
 with sync_playwright() as p:
-    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 844}); errs = []
+    b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844}); ctx.add_init_script("try{sessionStorage.setItem('drur_splash','1');if(!localStorage.getItem('drur_path'))localStorage.setItem('drur_path','\"guest\"')}catch(e){}"); pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(U + '#/'); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(600)
     pg.goto(U + '#/delete-account'); pg.wait_for_timeout(500)
     ok('زائر: يطلب تسجيل الدخول', pg.locator('a[href="#/login"]').count() > 0 and pg.locator('#delf').count() == 0)
     # طبيب
-    login(pg, 'dr.del@test.iq', up=True)
+    pg.goto(U + '#/join'); pg.wait_for_selector('#jup'); pg.click('#jup'); pg.wait_for_selector('#lf'); pg.fill('input[name=e]', 'dr.del@test.iq'); pg.click('#lb'); pg.wait_for_timeout(700); pg.wait_for_selector('#pf')
+    pg.check('#pf input[name=terms]')
     pg.fill('#pf input[name=name]', 'د. للحذف'); pg.fill('#pf input[name=slug]', 'dr-del'); pg.fill('#pf input[name=phone]', '07808624299'); pg.check('#pf input[name=day][value="0"]')
     pg.fill('#pf input[name=open_from]', '09:00'); pg.fill('#pf input[name=open_to]', '17:00'); pg.evaluate("document.querySelector('#ps').click()"); pg.wait_for_timeout(1500)
     ok('طبيب: الصفحة أُنشئت', pg.evaluate("JSON.parse(localStorage.basma_demo_v5).doctors.some(d=>d.slug==='dr-del')"))

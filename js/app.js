@@ -1,4 +1,5 @@
-// نقطة البداية: اختيار الخدمة، التوجيه، الشريط العلوي والسفلي، الإشعارات، السمة، تحديث التطبيق
+// DR.UR © 2026 — جميع الحقوق محفوظة. هذا الكود ملكية خاصة (انظر LICENSE).
+// نقطة البداية: شاشة الافتتاح، اختيار المسار، التوجيه، الشريط العلوي والسفلي، الإشعارات، السمة، تحديث التطبيق
 import { $, $$, esc, toast, toastAction, setApp, setDact, wrapMsg, closeModal, openModal, setMeta, store, ago, errMsg } from './core/util.js';
 import { S, isStaff, myTokens } from './core/state.js';
 import { BI, IB, IX, emptyBox } from './core/art.js';
@@ -11,26 +12,28 @@ import { pageMap } from './pages/map.js';
 import { pageDoctor } from './pages/doctor.js';
 import { pageTrack, pageMy } from './pages/booking.js';
 import { pageLogin, pageNewPass } from './pages/auth.js';
+import { pageWelcome, pageJoin, pageTrackLookup } from './pages/welcome.js';
 
-export const VERSION = '5.2.0';
+export const VERSION = '5.4.0';
 const cfg = window.BASMA_CONFIG || {};
 const LIVE = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
 S.api = LIVE ? Live(cfg) : Demo();
 
 /* ---------- السمة ---------- */
-function applyTheme(t) { document.documentElement.dataset.theme = t; store.set('basma_theme', t); const m = document.querySelector('meta[name=theme-color]'); m && m.setAttribute('content', t === 'light' ? '#F7F3EA' : '#06141E'); statusBar(t); const b = $('#themeBtn'); if (b) { b.innerHTML = t === 'light' ? IB.moon : IB.sun; b.setAttribute('aria-label', t === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'); } }
+function applyTheme(t) { document.documentElement.dataset.theme = t; store.set('basma_theme', t); const m = document.querySelector('meta[name=theme-color]'); m && m.setAttribute('content', t === 'light' ? '#F6F5F0' : '#0E161C'); statusBar(t); const b = $('#themeBtn'); if (b) { b.innerHTML = t === 'light' ? IB.moon : IB.sun; b.setAttribute('aria-label', t === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'); } }
 
 /* ---------- التنقل ---------- */
 function nav() {
   const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
-  const L = [['', 'الأطباء'], ['map', 'خارطة الأطباء'], ['cases', 'الحالات']];
+  // كل دور يرى قائمته فقط: المراجع لا يرى أدوات الطبيب أو الإدارة
+  const L = [['', 'الأطباء'], ['map', 'الخارطة'], ['cases', 'الحالات'], ['minute', 'دقيقة من صحتك']];
   if (isStaff()) L.push(['admin', 'الإدارة']);
   if (S.me) L.push(S.role === 'patient' ? ['my', 'حجوزاتي'] : ['dash', 'لوحتي']);
   else { if (myTokens().length) L.push(['my', 'حجوزاتي']); L.push(['login', 'دخول']); }
-  const on = k => r === k || (k === 'dash' && r === 'login') || (k === '' && ['d', 'spec', 'area'].includes(r));
+  const on = k => r === k || (k === 'dash' && ['login', 'join'].includes(r)) || (k === '' && ['d', 'spec', 'area'].includes(r));
   $('#nav').innerHTML = L.map(([k, t], i) => `<a href="#/${k}" class="${on(k) ? 'on' : ''} ${i === L.length - 1 ? 'cta' : ''}" ${on(k) ? 'aria-current="page"' : ''}>${i === L.length - 1 ? IX.user : ''}${t}</a>`).join('');
-  const short = { '': 'الأطباء', map: 'الخارطة', cases: 'الحالات', admin: 'الإدارة', dash: 'لوحتي', login: 'دخول', my: 'حجوزاتي' };
-  const BL = L.filter(([k]) => !(k === 'my' && L.some(x => x[0] === 'login')));
+  const short = { '': 'الأطباء', map: 'الخارطة', cases: 'الحالات', minute: 'دقيقة', admin: 'الإدارة', dash: 'لوحتي', login: 'دخول', my: 'حجوزاتي' };
+  const BL = L.filter(([k]) => !(k === 'my' && L.some(x => x[0] === 'login')) && !(k === 'minute' && L.length > 5));
   $('#bnav').innerHTML = BL.map(([k]) => `<a href="#/${k}" class="${on(k) ? 'on' : ''}" ${on(k) ? 'aria-current="page"' : ''}><i>${BI[k] || BI.dash}</i>${short[k]}</a>`).join('');
   $('#bell').hidden = !S.me;
 }
@@ -54,8 +57,12 @@ async function route() {
   const raw = location.hash.replace(/^#\/?/, ''), [path, qs] = raw.split('?'), p = path.split('/').map(decodeURIComponent), params = new URLSearchParams(qs || '');
   try {
     switch (p[0]) {
-      case '': readQuery(qs); return await pageHome();
-      case 'cases': return await pageHome({ toCases: true });
+      case '': if (!raw && !S.me && !store.get('drur_path', '')) return pageWelcome(); readQuery(qs); return await pageHome();
+      case 'welcome': return pageWelcome();
+      case 'join': return pageJoin();
+      case 'track': return pageTrackLookup(params);
+      case 'cases': { const { pageCases } = await import('./pages/content.js'); return await pageCases(); }
+      case 'minute': { const { pageMinute } = await import('./pages/content.js'); return await pageMinute(); }
       case 'spec': return await pageHome({ preset: { spec: p[1] || '' } });
       case 'area': return await pageHome({ preset: { area: p[1] || '' } });
       case 'map': return await pageMap();
@@ -70,6 +77,18 @@ async function route() {
       default: setMeta('الصفحة غير موجودة'); setApp(`<div class="nf"><b>404</b><h1 style="font-size:26px">الصفحة غير موجودة</h1><p class="hint">ربما تغيّر الرابط.</p><a class="btn pri" href="#/">العودة للدليل</a></div>`);
     }
   } catch (e) { console.error(e); setApp(wrapMsg(`تعذّر تحميل البيانات. ${esc(errMsg(e))} <button class="btn sm" data-reload>إعادة المحاولة</button>`)); }
+  finally { hideSplash(); }
+}
+
+/* ---------- شاشة الافتتاح: قصيرة، مرة لكل جلسة على الويب ---------- */
+const T0 = performance.now();
+let splashDone = false;
+function hideSplash() {
+  if (splashDone) return; splashDone = true; const sp = document.getElementById('splash'); if (!sp) return;
+  let seen = false; try { seen = sessionStorage.getItem('drur_splash') === '1'; sessionStorage.setItem('drur_splash', '1'); } catch { }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = seen || reduce ? 0 : Math.max(0, 1100 - (performance.now() - T0));
+  setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 500); }, wait);
 }
 
 /* ---------- تحديث التطبيق (PWA) ---------- */
@@ -88,7 +107,7 @@ function registerSW() {
 /* ---------- البداية ---------- */
 (async () => {
   try { initNative({ isModalOpen: () => $('#modal').classList.contains('on'), closeModal }); } catch (e) { console.error(e); }
-  applyTheme(store.get('basma_theme', 'dark'));
+  applyTheme(store.get('basma_theme', 'light'));
   $('#themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
   $('#bell').onclick = openBell;
   document.addEventListener('click', e => { if (e.target.closest('[data-reload]')) location.reload(); });
@@ -96,7 +115,7 @@ function registerSW() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
   const off = () => { $('#offline').hidden = navigator.onLine; }; addEventListener('online', off); addEventListener('offline', off); off();
   try { await S.api.init(); }
-  catch (e) { console.error(e); setApp(wrapMsg(`تعذّر الاتصال بالخادم الآن. تحقّق من الإنترنت ثم <button class="btn sm pri" data-reload>أعد المحاولة</button>`)); return; }
+  catch (e) { console.error(e); hideSplash(); setApp(wrapMsg(`تعذّر الاتصال بالخادم الآن. تحقّق من الإنترنت ثم <button class="btn sm pri" data-reload>أعد المحاولة</button>`)); return; }
   $('#demoBar').hidden = S.api.mode !== 'demo';
   const [lists, settings] = await Promise.all([S.api.lists().catch(() => null), S.api.settings().catch(() => ({}))]);
   if (lists) S.lists = { areas: lists.areas, specs: lists.specs, cats: lists.cats };

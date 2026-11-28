@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "دكتور أور — دليل أطباء الأسنان",
-  "short_name": "دكتور أور",
+  "name": "DR.UR — دكتور أور",
+  "short_name": "DR.UR",
   "description": "دليل أطباء الأسنان في محافظة ذي قار: خارطة، حالات قبل وبعد، وحجز عبر واتساب",
   "lang": "ar",
   "dir": "rtl",
@@ -9,8 +9,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#06141E",
-  "theme_color": "#06141E",
+  "background_color": "#17232D",
+  "theme_color": "#F6F5F0",
   "categories": [
     "medical",
     "health"

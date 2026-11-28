@@ -1,3 +1,4 @@
+// DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // خارطة الأطباء: علامات، GPS بإذن المستخدم، الأقرب، تجميع العلامات عند الكثرة
 import { $, $$, esc, openNow, hasLoc, haversine, kmTxt, toast, setApp, setMeta, docHref } from '../core/util.js';
 import { S, loadPublic } from '../core/state.js';
