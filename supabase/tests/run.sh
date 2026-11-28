@@ -7,3 +7,5 @@ for f in tests/00_supabase_stub.sql migrations/001_initial.sql migrations/002_lo
   psql -q -v ON_ERROR_STOP=1 -d $DB -f "$(dirname "$0")/../$f" > /dev/null
 done
 psql -q -d $DB -f "$(dirname "$0")/10_security_tests.sql"
+# حذف الحساب: يحاكي ما تفعله دالة delete-account (بعد اختبارات الأمان لأنه يحذف مستخدمين)
+psql -q -d $DB -f "$(dirname "$0")/20_account_delete.sql"

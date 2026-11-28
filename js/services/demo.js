@@ -71,6 +71,16 @@ export function Demo() {
   return {
     mode: 'demo', async init() { }, user: async () => cur, role: async () => myRole(), onAuth: f => cbs.push(f),
     async signIn(e) { login(e); }, async signUp(e) { login(e); return 'in'; }, async signOut() { setCur(null); }, async resetPassword() { }, async updatePassword() { },
+    async deleteAccount() {
+      if (!cur) throw new Error('سجّل الدخول أولاً'); if (myRole() === 'super_admin') throw new Error('انقل دور المدير الأعلى أولاً');
+      const id = cur.id, docIds = st.bookings.filter(b => b.doctor_id === id).map(b => b.id);
+      st.bookings.forEach(b => { if (b.patient_id === id) { if (['pending', 'confirmed'].includes(b.status) && new Date(b.start_at) > new Date()) { b.status = 'cancelled'; b.cancelled_by = 'patient'; } b.patient_name = 'مستخدم محذوف'; b.patient_phone = '07000000000'; b.note = null; b.patient_id = null; } });
+      st.reviews = st.reviews.filter(r => r.patient_id !== id && !docIds.includes(r.booking_id) && r.doctor_id !== id);
+      st.bookings = st.bookings.filter(b => b.doctor_id !== id); st.cases = st.cases.filter(c => c.doctor_id !== id); st.doctors = st.doctors.filter(d => d.id !== id);
+      st.notifications = st.notifications.filter(n => n.user_id !== id); st.verifications = st.verifications.filter(v => v.doctor_id !== id); st.time_off = st.time_off.filter(t => t.doctor_id !== id);
+      delete st.roles[id]; for (const [e, u] of Object.entries(st.users)) if (u === id) delete st.users[e];
+      audit('account.self_delete', 'auth.users', id); save(); setCur(null);
+    },
     async lists() { return null; }, async settings() { return st.settings; },
     listDoctors: async () => st.doctors.filter(d => d.status === 'approved').map(d => cnt(pub(d))),
     async getDoctor(key, full) { const d = st.doctors.find(x => x.id === key || x.slug === String(key).toLowerCase()); if (!d || (d.status !== 'approved' && d.id !== cur?.id && !isAdmin())) return null; return cnt(full ? d : pub(d)); },

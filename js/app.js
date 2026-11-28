@@ -12,7 +12,7 @@ import { pageDoctor } from './pages/doctor.js';
 import { pageTrack, pageMy } from './pages/booking.js';
 import { pageLogin, pageNewPass } from './pages/auth.js';
 
-export const VERSION = '5.1.0';
+export const VERSION = '5.2.0';
 const cfg = window.BASMA_CONFIG || {};
 const LIVE = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
 S.api = LIVE ? Live(cfg) : Demo();
@@ -64,6 +64,7 @@ async function route() {
       case 'my': return await pageMy();
       case 'login': return pageLogin(params, refreshUser);
       case 'newpass': return pageNewPass();
+      case 'delete-account': { const { pageDeleteAccount } = await import('./pages/account.js'); return pageDeleteAccount(refreshUser); }
       case 'dash': { const { pageDash } = await import('./pages/dash.js'); return await pageDash(p[1], refreshUser); }
       case 'admin': { const { pageAdmin } = await import('./pages/admin.js'); return await pageAdmin(p[1]); }
       default: setMeta('الصفحة غير موجودة'); setApp(`<div class="nf"><b>404</b><h1 style="font-size:26px">الصفحة غير موجودة</h1><p class="hint">ربما تغيّر الرابط.</p><a class="btn pri" href="#/">العودة للدليل</a></div>`);

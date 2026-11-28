@@ -1,6 +1,6 @@
 {
   "name": "basma-dhiqar",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "private": true,
   "description": "دكتور أور — منصة أطباء الأسنان (بدون أداة بناء: ES Modules + Supabase)",
   "type": "module",

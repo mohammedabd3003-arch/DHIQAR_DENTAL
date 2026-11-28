@@ -37,6 +37,16 @@ export function Live(cfg) {
     async signOut() { await sb.auth.signOut(); cur = null; },
     async resetPassword(e) { chk(await sb.auth.resetPasswordForEmail(e, { redirectTo: here() + '#/newpass' })); },
     async updatePassword(p) { chk(await sb.auth.updateUser({ password: p })); },
+    // حذف الحساب عبر Edge Function «delete-account» (المفتاح السري داخل Supabase فقط)
+    async deleteAccount() {
+      const r = await sb.functions.invoke('delete-account', { body: { confirm: 'DELETE' } });
+      if (r.error) {
+        let m = ''; try { m = (await r.error.context.json()).error || ''; } catch { }
+        if (!m && /Failed to send|not found|404/i.test(String(r.error.message))) m = 'خدمة حذف الحساب غير مفعّلة بعد. راسل الإدارة.';
+        throw new Error(m || 'تعذّر حذف الحساب. حاول مجدداً.');
+      }
+      await sb.auth.signOut().catch(() => { }); cur = null;
+    },
 
     /* ---------- القوائم والإعدادات ---------- */
     async lists() {

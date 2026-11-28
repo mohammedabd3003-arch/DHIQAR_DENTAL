@@ -14,7 +14,9 @@ const maps = [];
 export function killMaps() { while (maps.length) { try { maps.pop().remove(); } catch { } } }
 export function baseMap(el, center, zoom) {
   const m = L.map(el, { zoomControl: true, attributionControl: true }).setView(center, zoom);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(m);
+  // مزود الخرائط قابل للتغيير من config.js (TILE_URL + TILE_ATTRIBUTION) دون تعديل الكود؛ الافتراضي OpenStreetMap
+  const c = window.BASMA_CONFIG || {};
+  L.tileLayer(c.TILE_URL || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: c.TILE_ATTRIBUTION || '&copy; OpenStreetMap' }).addTo(m);
   maps.push(m); setTimeout(() => m.invalidateSize(), 120); return m;
 }
 export const docIcon = d => L.divIcon({ className: '', html: `<div class="pin ${d.featured ? 'feat' : ''}"><span>${initial(d)}</span></div>`, iconSize: [38, 38], iconAnchor: [19, 38], popupAnchor: [0, -36] });

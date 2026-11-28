@@ -78,7 +78,8 @@ await writeFile(join(OUT, 'config.js'), `// مولّد تلقائياً بواس
 
 /* ---------- 4) index.html لنسخة التطبيق ---------- */
 let html = await readFile(join(ROOT, 'index.html'), 'utf8');
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co https://*.tile.openstreetmap.org; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'";
+let tileHost = ''; if (cfg.TILE_URL) { try { tileHost = ' ' + new URL(String(cfg.TILE_URL).replace(/\{s\}/g, 'a').replace(/\{[^}]+\}/g, '0')).origin; } catch { die('TILE_URL في config.js غير صحيح'); } }
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co https://*.tile.openstreetmap.org" + tileHost + "; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'";
 const before = html;
 html = html.replace(/<meta http-equiv="Content-Security-Policy" content="[^"]*">/, `<meta http-equiv="Content-Security-Policy" content="${CSP}">`)
   .replace(/<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com"[^>]*>\n?/, '')
