@@ -366,3 +366,22 @@ form.f{display:grid;gap:14px}.f label{display:grid;gap:6px;font-size:14px;font-w
 /* الوضع الداكن: فصل الألواح الكحلية عن الخلفية */
 :root[data-theme=dark] .hpanel,:root[data-theme=dark] .join,:root[data-theme=dark] .path.doc,:root[data-theme=dark] .dhead{background:#1A2833;border:1px solid var(--line)}
 :root[data-theme=dark] .dhead{border-width:0 0 1px}
+/* v5.4.1 — زر تغيير المسار أعلى الصفحة + تفاصيل الحجز الاختيارية */
+.path-pill{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;transition:border-color .2s,background .2s}
+.path-pill svg{width:18px;height:18px;color:var(--teal-ink)}
+.path-pill:hover{border-color:var(--teal)}.path-pill.on{background:var(--teal-soft);border-color:var(--teal)}
+:root[data-theme=dark] .path-pill svg{color:var(--teal)}
+@media(max-width:560px){.path-pill{height:38px;padding:0 10px;font-size:13px}}
+@media(max-width:360px){.path-pill span{display:none}.path-pill{width:38px;padding:0;justify-content:center}}
+.path.cur{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal-soft)}
+.curtag{position:absolute;top:10px;inset-inline-start:10px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:var(--r-pill);background:var(--teal-soft);color:var(--teal-ink)}
+.path{position:relative}
+fieldset.bx{border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;margin:0;display:grid;gap:10px;min-width:0}
+fieldset.bx legend{padding:0 6px;font-weight:600;font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.seg label{display:inline-flex!important;align-items:center;gap:6px;font-weight:400!important}
+.seg input{min-height:0!important;width:18px;height:18px;accent-color:var(--teal)}
+.bfacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.fact{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:var(--r-pill);background:var(--teal-soft);color:var(--teal-ink);font-weight:500}
+:root[data-theme=dark] .fact{color:var(--teal)}
+@media(min-width:330px){fieldset.bx .row2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}

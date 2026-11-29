@@ -77,7 +77,7 @@ Deno.serve(async req => {
     if (r.error) throw new Error('bookings.cancel: ' + r.error.message);
     r = await admin.from('reviews').delete().eq('patient_id', uid);
     if (r.error) throw new Error('reviews: ' + r.error.message);
-    r = await admin.from('bookings').update({ patient_name: 'مستخدم محذوف', patient_phone: '07000000000', note: null, updated_at: nowIso })
+    r = await admin.from('bookings').update({ patient_name: 'مستخدم محذوف', patient_phone: '07000000000', note: null, patient_age: null, patient_gender: null, patient_area: null, visit_reason: null, first_visit: null, updated_at: nowIso })
       .eq('patient_id', uid);
     if (r.error) throw new Error('bookings.anonymize: ' + r.error.message);
 

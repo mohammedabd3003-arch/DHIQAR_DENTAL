@@ -4,6 +4,8 @@
 
 ---
 
+> **v5.4.1:** شغّل `supabase/migrations/005_booking_details.sql` في SQL Editor قبل رفع الملفات، وقبل نشر دالة `delete-account` (لأنها تمسح الأعمدة الجديدة).
+
 ## 0) ترقية قاعدة البيانات لنسخة 5.4 (مرة واحدة، إلزامية قبل رفع الموقع)
 1. Supabase ← Table Editor: صدّر نسخة احتياطية من الجداول (مثل ما سويت قبل 003).
 2. Supabase ← **SQL Editor** ← New query ← الصق كل محتوى `supabase/migrations/004_moderation_tracking.sql` ← **Run**. لازم تطلع **Success**.

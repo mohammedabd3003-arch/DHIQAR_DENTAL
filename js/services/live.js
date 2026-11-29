@@ -73,7 +73,16 @@ export function Live(cfg) {
 
     /* ---------- الحجز ---------- */
     async slots(doctorId, day) { return chk(await sb.rpc('available_slots', { p_doctor: doctorId, p_day: day })); },
-    async createBooking(doctorId, start, name, phone, note) { const r = chk(await sb.rpc('create_booking', { p_doctor: doctorId, p_start: start, p_name: name, p_phone: phone, p_note: note || null })); return r[0]; },
+    // ex: تفاصيل اختيارية {age, gender, area, reason, first} — إن لم تُطبَّق Migration 005 بعد يرجع للحجز العادي
+    async createBooking(doctorId, start, name, phone, note, ex = {}) {
+      const base = { p_doctor: doctorId, p_start: start, p_name: name, p_phone: phone, p_note: note || null };
+      const has = ex && Object.values(ex).some(v => v !== null && v !== undefined && v !== '');
+      if (has) {
+        const res = await sb.rpc('create_booking_ex', { ...base, p_age: ex.age ?? null, p_gender: ex.gender || null, p_area: ex.area || null, p_reason: ex.reason || null, p_first: ex.first ?? null });
+        if (!(res.error && (res.error.code === 'PGRST202' || /create_booking_ex/.test(res.error.message || '')))) return chk(res)[0];
+      }
+      return chk(await sb.rpc('create_booking', base))[0];
+    },
     async getBooking(token) { return chk(await sb.rpc('get_booking', { p_token: token })); },
     // متابعة الحجز برقمه + آخر 4 أرقام من الهاتف (يُرجع الرمز السري فقط عند التطابق)
     async findBooking(ref, last4) { return chk(await sb.rpc('find_booking', { p_ref: ref, p_phone_last4: last4 })); },

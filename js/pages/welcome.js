@@ -19,8 +19,12 @@ export function pageWelcome() {
       <a class="path doc" href="#/join" data-p="doctor"><span class="pi">${I.doc}</span><b>أنا طبيب</b><span>انضم إلى مجتمع الأطباء وقدّم طلب اعتمادك.</span><span class="go">ابدأ الطلب ←</span></a>
       <a class="path pat" href="#/" data-p="patient"><span class="pi">${I.pat}</span><b>أنا مراجع</b><span>اكتشف الأطباء والخدمات واحجز موعدك.</span><span class="go">ابحث عن طبيب ←</span></a>
       <a class="path" href="#/" data-p="guest"><span class="pi">${I.guest}</span><b>متابعة كضيف</b><span>استكشف المنصة دون إنشاء حساب.</span><span class="go">تصفح المنصة ←</span></a>
-    </nav><p class="hint" style="text-align:center;margin:0">لديك حساب؟ <a href="#/login" style="color:var(--teal-ink)">سجّل الدخول</a> · يمكنك تغيير اختيارك لاحقاً من أسفل الصفحة.</p></section>`);
-  document.querySelectorAll('.path').forEach(a => a.addEventListener('click', () => store.set('drur_path', a.dataset.p)));
+    </nav><p class="hint" style="text-align:center;margin:0">لديك حساب؟ <a href="#/login" style="color:var(--teal-ink)">سجّل الدخول</a> · يمكنك تغيير اختيارك في أي وقت من زر «${S.me ? 'حسابك' : 'طريقتك'}» أعلى الصفحة.</p></section>`);
+  const cur = S.me ? (S.role === 'doctor' ? 'doctor' : S.role === 'patient' ? 'patient' : '') : store.get('drur_path', '');
+  document.querySelectorAll('.path').forEach(a => {
+    if (a.dataset.p === cur) { a.classList.add('cur'); a.setAttribute('aria-current', 'true'); a.insertAdjacentHTML('afterbegin', '<span class="curtag">اختيارك الحالي</span>'); }
+    a.addEventListener('click', () => store.set('drur_path', a.dataset.p));
+  });
 }
 
 export function pageJoin() {

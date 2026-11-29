@@ -14,7 +14,7 @@ import { pageTrack, pageMy } from './pages/booking.js';
 import { pageLogin, pageNewPass } from './pages/auth.js';
 import { pageWelcome, pageJoin, pageTrackLookup } from './pages/welcome.js';
 
-export const VERSION = '5.4.0';
+export const VERSION = '5.4.1';
 const cfg = window.BASMA_CONFIG || {};
 const LIVE = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
 S.api = LIVE ? Live(cfg) : Demo();
@@ -36,6 +36,10 @@ function nav() {
   const BL = L.filter(([k]) => !(k === 'my' && L.some(x => x[0] === 'login')) && !(k === 'minute' && L.length > 5));
   $('#bnav').innerHTML = BL.map(([k]) => `<a href="#/${k}" class="${on(k) ? 'on' : ''}" ${on(k) ? 'aria-current="page"' : ''}><i>${BI[k] || BI.dash}</i>${short[k]}</a>`).join('');
   $('#bell').hidden = !S.me;
+  // زر «طريقتك»: يرجع لشاشة الاختيار (طبيب / مراجع / ضيف) من أي صفحة
+  const PL = { guest: 'ضيف', patient: 'مراجع', doctor: 'طبيب' }, RL = { patient: 'مراجع', doctor: 'طبيب', moderator: 'مشرف', admin: 'مدير', super_admin: 'مدير' };
+  const lbl = S.me ? (RL[S.role] || 'حسابي') : (PL[store.get('drur_path', '')] || 'اختر');
+  const pb = $('#pathBtn'); if (pb) { $('#pathLbl').textContent = lbl; pb.classList.toggle('on', r === 'welcome'); pb.title = 'أنت الآن: ' + lbl + ' — اضغط للتغيير'; }
 }
 
 /* ---------- الإشعارات ---------- */

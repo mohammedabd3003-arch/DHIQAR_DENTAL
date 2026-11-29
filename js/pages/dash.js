@@ -1,7 +1,7 @@
 // DR.UR © 2026 — جميع الحقوق محفوظة.
 // لوحة الطبيب (DR.UR Doctors): قبل الاعتماد تظهر حالة الطلب وملفي والمستندات فقط؛ الصلاحيات الفعلية تفرضها قاعدة البيانات
 import { $, $$, esc, DAYS, fmt, hm, fullWhen, dayLabel, todayBG, isoDay, localToISO, isoToLocal, toast, errMsg, setApp, setMeta, wrapMsg, confirm2, bars, copy, share, pageUrl, docHref, openModal, closeModal, ago, hasLoc, store } from '../core/util.js';
-import { S, STATUS, BSTATUS } from '../core/state.js';
+import { S, STATUS, BSTATUS, bookingFacts } from '../core/state.js';
 import { IC, IX, IB, ZIG, emptyBox, safeImg } from '../core/art.js';
 import { avatar, nm, initial, stars } from '../components/doctor.js';
 import { compress, checkImage, checkDoc } from '../core/media.js';
@@ -115,7 +115,7 @@ function bookingRow(b) {
   const ops = b.status === 'pending' ? B('confirm', 'تأكيد', 'pri') + B('propose', 'اقتراح موعد آخر') + B('reject', 'رفض', 'del')
     : b.status === 'confirmed' ? (past ? B('complete', 'تم الموعد', 'pri') + B('no_show', 'لم يحضر', 'del') : B('reschedule', 'تغيير الموعد') + B('cancel', 'إلغاء', 'del')) : '';
   return `<div class="bk"><div class="when"><b>${hm(b.start_at)}</b><span>${fullWhen(b.start_at).split(' · ')[0]}</span></div>
-    <div><b>${esc(b.patient_name)}</b> · <a dir="ltr" href="tel:${esc(b.patient_phone)}">${esc(b.patient_phone)}</a>${b.note ? `<div class="hint">${esc(b.note)}</div>` : ''}${b.proposed_start_at ? `<div class="hint">اقترحت: ${fullWhen(b.proposed_start_at)} (بانتظار رد المريض)</div>` : ''}<div class="hint">طُلب ${ago(b.created_at)}</div></div>
+    <div><b>${esc(b.patient_name)}</b> · <a dir="ltr" href="tel:${esc(b.patient_phone)}">${esc(b.patient_phone)}</a>${bookingFacts(b).length ? `<div class="bfacts">${bookingFacts(b).map(x => `<span class="fact">${esc(x)}</span>`).join('')}</div>` : ''}${b.note ? `<div class="hint">${esc(b.note)}</div>` : ''}${b.proposed_start_at ? `<div class="hint">اقترحت: ${fullWhen(b.proposed_start_at)} (بانتظار رد المريض)</div>` : ''}<div class="hint">طُلب ${ago(b.created_at)}</div></div>
     <span class="bstat ${b.status}">${BSTATUS[b.status]}</span>${ops ? `<div class="ops">${ops}<a class="btn sm" href="https://wa.me/964${esc(String(b.patient_phone).slice(1))}" target="_blank" rel="noopener">واتساب المريض</a></div>` : ''}</div>`;
 }
 

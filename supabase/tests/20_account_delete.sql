@@ -16,9 +16,9 @@ set role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',false), set_config('request.jwt.claim.sub','',false);
 select public._run('مريض: إلغاء المواعيد القادمة', $q$update public.bookings set status='cancelled', cancelled_by='patient', updated_at=now() where patient_id='00000000-0000-0000-0000-0000000000b1' and status in ('pending','confirmed') and start_at>now()$q$);
 select public._run('مريض: حذف تقييماته', $q$delete from public.reviews where patient_id='00000000-0000-0000-0000-0000000000b1'$q$);
-select public._run('مريض: محو الاسم والرقم من حجوزاته', $q$update public.bookings set patient_name='مستخدم محذوف', patient_phone='07000000000', note=null, updated_at=now() where patient_id='00000000-0000-0000-0000-0000000000b1'$q$);
+select public._run('مريض: محو الاسم والرقم من حجوزاته', $q$update public.bookings set patient_name='مستخدم محذوف', patient_phone='07000000000', note=null, patient_age=null, patient_gender=null, patient_area=null, visit_reason=null, first_visit=null, updated_at=now() where patient_id='00000000-0000-0000-0000-0000000000b1'$q$);
 select public._ok('مريض: لا موعد قادم فعّال', not exists (select 1 from public.bookings where patient_id='00000000-0000-0000-0000-0000000000b1' and status in ('pending','confirmed') and start_at>now()));
-select public._ok('مريض: لا اسم أو رقم باقٍ', not exists (select 1 from public.bookings where patient_id='00000000-0000-0000-0000-0000000000b1' and (patient_name<>'مستخدم محذوف' or patient_phone<>'07000000000')));
+select public._ok('مريض: لا اسم أو رقم باقٍ', not exists (select 1 from public.bookings where patient_id='00000000-0000-0000-0000-0000000000b1' and (patient_name<>'مستخدم محذوف' or patient_phone<>'07000000000' or patient_age is not null or patient_area is not null)));
 reset role; select set_config('request.jwt.claims','',false);
 -- auth.admin.deleteUser ينفّذه خادم المصادقة بدوره الخاص (لا service_role عبر REST)
 select public._run('مريض: حذف الحساب', $q$delete from auth.users where id='00000000-0000-0000-0000-0000000000b1'$q$);

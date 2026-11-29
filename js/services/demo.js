@@ -1,6 +1,7 @@
 // DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // الوضع التجريبي: يعمل فقط عند غياب إعدادات Supabase (بيئة التطوير)، وبياناته محلية على الجهاز
 // لا يُستخدم أبداً كبديل للخدمة الحقيقية عند فشل الاتصال.
+import { REASONS } from '../core/state.js';
 import { uidGen, todayBG, isoDay, normPhone } from '../core/util.js';
 
 export function Demo() {
@@ -77,7 +78,7 @@ export function Demo() {
     async deleteAccount() {
       if (!cur) throw new Error('سجّل الدخول أولاً'); if (myRole() === 'super_admin') throw new Error('انقل دور المدير الأعلى أولاً');
       const id = cur.id, docIds = st.bookings.filter(b => b.doctor_id === id).map(b => b.id);
-      st.bookings.forEach(b => { if (b.patient_id === id) { if (['pending', 'confirmed'].includes(b.status) && new Date(b.start_at) > new Date()) { b.status = 'cancelled'; b.cancelled_by = 'patient'; } b.patient_name = 'مستخدم محذوف'; b.patient_phone = '07000000000'; b.note = null; b.patient_id = null; } });
+      st.bookings.forEach(b => { if (b.patient_id === id) { if (['pending', 'confirmed'].includes(b.status) && new Date(b.start_at) > new Date()) { b.status = 'cancelled'; b.cancelled_by = 'patient'; } b.patient_name = 'مستخدم محذوف'; b.patient_phone = '07000000000'; b.note = null; b.patient_age = b.patient_gender = b.patient_area = b.visit_reason = b.first_visit = null; b.patient_id = null; } });
       st.reviews = st.reviews.filter(r => r.patient_id !== id && !docIds.includes(r.booking_id) && r.doctor_id !== id);
       st.bookings = st.bookings.filter(b => b.doctor_id !== id); st.cases = st.cases.filter(c => c.doctor_id !== id); st.doctors = st.doctors.filter(d => d.id !== id);
       st.notifications = st.notifications.filter(n => n.user_id !== id); st.verifications = st.verifications.filter(v => v.doctor_id !== id); st.time_off = st.time_off.filter(t => t.doctor_id !== id);
@@ -94,12 +95,15 @@ export function Demo() {
     async logEvent(doctor_id, kind) { if (doctor_id !== cur?.id && ok(doctor_id)) { st.clicks.push({ doctor_id, kind, created_at: now() }); try { save(); } catch { } } },
     async report(case_id, review_id, reason) { st.reports.push({ id: uidGen(), case_id, review_id, reason, created_at: now() }); save(); notifyStaff('report', 'بلاغ جديد', reason, '#/admin'); },
     slots: async (id, day) => slotsFor(id, day),
-    async createBooking(doctor_id, start, name, phone, note) {
+    async createBooking(doctor_id, start, name, phone, note, ex = {}) {
+      const age = ex.age ?? null; if (age !== null && !(age >= 1 && age <= 120)) throw new Error('العمر غير صحيح');
+      if (ex.gender && !['male', 'female'].includes(ex.gender)) throw new Error('قيمة الجنس غير صحيحة');
+      if (ex.reason && !REASONS[ex.reason]) throw new Error('سبب الزيارة غير صحيح');
       const ph = normPhone(phone); if (!/^07\d{9}$/.test(ph)) throw new Error('رقم الهاتف غير صحيح، اكتبه بصيغة 07xxxxxxxxx');
       if (String(name).trim().length < 2) throw new Error('اكتب اسمك (حرفان على الأقل)');
       const d = st.doctors.find(x => x.id === doctor_id), day = isoDay(new Date(+new Date(start) + 3 * 36e5));
       if (!slotsFor(doctor_id, day).some(s => s.slot_start === new Date(start).toISOString())) throw new Error('هذا الموعد لم يعد متاحاً، اختر موعداً آخر');
-      const b = { id: uidGen(), token: uidGen(), ref_code: genRef(), doctor_id, patient_id: cur?.id || null, patient_name: name.trim(), patient_phone: ph, note, start_at: new Date(start).toISOString(), end_at: new Date(+new Date(start) + d.slot_minutes * 6e4).toISOString(), status: 'pending', created_at: now() };
+      const b = { id: uidGen(), token: uidGen(), ref_code: genRef(), doctor_id, patient_id: cur?.id || null, patient_name: name.trim(), patient_phone: ph, note, patient_age: age, patient_gender: ex.gender || null, patient_area: (ex.area || '').trim().slice(0, 60) || null, visit_reason: ex.reason || null, first_visit: ex.first ?? null, start_at: new Date(start).toISOString(), end_at: new Date(+new Date(start) + d.slot_minutes * 6e4).toISOString(), status: 'pending', created_at: now() };
       st.bookings.push(b); st.clicks.push({ doctor_id, kind: 'book', created_at: now() }); notify(doctor_id, 'booking_new', 'طلب حجز جديد من ' + b.patient_name, '', '#/dash'); save();
       return { token: b.token, booking_id: b.id, start_at: b.start_at, status: b.status };
     },

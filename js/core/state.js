@@ -7,6 +7,19 @@ export const FALLBACK = {
   cats: ['تقويم', 'زراعة', 'تجميل', 'تبييض', 'فينير', 'علاج عصب', 'حشوات', 'تركيبات', 'جراحة', 'أطفال', 'لثة']
 };
 export const STATUS = { pending: 'قيد المراجعة', approved: 'مقبول', rejected: 'مرفوض', suspended: 'موقوف' };
+// تفاصيل الحجز الاختيارية (Migration 005): القيم المخزّنة إنجليزية والعرض عربي
+export const REASONS = { checkup: 'فحص عام', pain: 'ألم', cleaning: 'تنظيف', filling: 'حشوة', extraction: 'قلع', ortho: 'تقويم', cosmetic: 'تجميل/تبييض', kids: 'أسنان أطفال', emergency: 'حالة طارئة', other: 'أخرى' };
+export const GENDERS = { male: 'ذكر', female: 'أنثى' };
+/** شرائح مختصرة للطبيب: «27 سنة · أنثى · الشطرة · تنظيف · أول زيارة» */
+export function bookingFacts(b) {
+  const f = [];
+  if (b.patient_age) f.push(b.patient_age + ' سنة');
+  if (GENDERS[b.patient_gender]) f.push(GENDERS[b.patient_gender]);
+  if (b.patient_area) f.push(b.patient_area);
+  if (REASONS[b.visit_reason]) f.push(REASONS[b.visit_reason]);
+  if (b.first_visit === true) f.push('أول زيارة'); else if (b.first_visit === false) f.push('مراجع سابق');
+  return f;
+}
 export const BSTATUS = { pending: 'بانتظار التأكيد', confirmed: 'مؤكد', rejected: 'مرفوض', cancelled: 'ملغى', completed: 'مكتمل', no_show: 'لم يحضر' };
 export const ROLES = { patient: 'مريض', doctor: 'طبيب', moderator: 'مشرف محتوى', admin: 'مدير', super_admin: 'مدير أعلى' };
 export const S = {

@@ -1,7 +1,7 @@
 // DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // الحجز: نافذة اختيار اليوم والموعد، صفحة متابعة الحجز، حجوزاتي
 import { $, $$, esc, todayBG, isoDay, DAYS, MONTHS, hm, fullWhen, validPhone, toast, errMsg, openModal, closeModal, setApp, setMeta, wrapMsg, waLink, telLink, docHref, copy, baseUrl, hasLoc } from '../core/util.js';
-import { S, BSTATUS, myTokens, saveToken } from '../core/state.js';
+import { S, BSTATUS, REASONS, GENDERS, bookingFacts, myTokens, saveToken } from '../core/state.js';
 import { IB, IX, emptyBox } from '../core/art.js';
 import { avatar } from '../components/doctor.js';
 
@@ -29,8 +29,17 @@ export function openBooking(d) {
     $('#formBox').innerHTML = `<form class="f" id="bf" style="margin-top:16px" novalidate><div class="banner approved" style="margin:0">${fullWhen(slot)}</div>
       <label>الاسم<input name="n" required minlength="2" maxlength="60" autocomplete="name" value="${esc(last.n || '')}"></label>
       <label>رقم الهاتف<input name="p" type="tel" inputmode="tel" dir="ltr" required placeholder="07xx xxx xxxx" autocomplete="tel" value="${esc(last.p || '')}"></label>
-      <label>سبب الزيارة (اختياري)<input name="note" maxlength="200" placeholder="مثلاً: ألم في ضرس، تنظيف، استشارة تقويم"></label>
-      <label class="consent"><input type="checkbox" required name="ok">أوافق على مشاركة اسمي ورقمي مع العيادة لتأكيد الموعد فقط.</label>
+      <fieldset class="bx"><legend>معلومات تساعد الطبيب <span class="hint">(اختيارية)</span></legend>
+        <div class="row2"><label>العمر<input name="age" type="number" inputmode="numeric" min="1" max="120" placeholder="مثلاً 25" value="${esc(last.age || '')}"></label>
+        <label>الجنس<select name="g"><option value="">—</option>${Object.entries(GENDERS).map(([k, v]) => `<option value="${k}" ${last.g === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+        <div class="row2"><label>منطقتك<select name="area"><option value="">—</option>${(S.lists?.areas || []).map(a => `<option ${last.area === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}<option value="أخرى" ${last.area === 'أخرى' ? 'selected' : ''}>خارج القائمة</option></select></label>
+        <label>سبب الزيارة<select name="rs"><option value="">—</option>${Object.entries(REASONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label></div>
+        <div class="seg" role="radiogroup" aria-label="أول زيارة لهذه العيادة؟"><span class="hint">أول زيارة لهذه العيادة؟</span>
+          <label><input type="radio" name="fv" value="1">نعم</label><label><input type="radio" name="fv" value="0">لا، راجعتها قبل</label></div>
+        <label>ملاحظة للطبيب<input name="note" maxlength="200" placeholder="مثلاً: ألم في الضرس من يومين"></label>
+        <p class="hint" style="margin:0">🔒 تظهر هذه المعلومات لطبيب العيادة فقط. لا نطلب تاريخاً مرضياً ولا موقعك الدقيق.</p>
+      </fieldset>
+      <label class="consent"><input type="checkbox" required name="ok">أوافق على مشاركة اسمي ورقمي وما كتبته أعلاه مع العيادة لتأكيد الموعد فقط.</label>
       <p class="hint" id="berr" role="alert" style="color:var(--danger);margin:0"></p>
       <button class="btn pri" id="bsend">إرسال طلب الحجز</button></form>`;
     $('#bf').onsubmit = async e => {
@@ -38,10 +47,13 @@ export function openBooking(d) {
       if (String(f.get('n')).trim().length < 2) return err.textContent = 'اكتب اسمك';
       if (!validPhone(f.get('p'))) return err.textContent = 'رقم الهاتف غير صحيح، اكتبه بصيغة 07xxxxxxxxx';
       if (!f.get('ok')) return err.textContent = 'يجب الموافقة على مشاركة بياناتك مع العيادة';
+      const age = String(f.get('age') || '').trim(), fv = f.get('fv');
+      if (age && !(/^\d{1,3}$/.test(age) && +age >= 1 && +age <= 120)) return err.textContent = 'العمر غير صحيح (1–120)';
+      const ex = { age: age ? +age : null, gender: f.get('g') || null, area: f.get('area') || null, reason: f.get('rs') || null, first: fv === '1' ? true : fv === '0' ? false : null };
       const b = $('#bsend'); b.disabled = true; b.textContent = 'جارٍ الإرسال…';
       try {
-        const r = await S.api.createBooking(d.id, slot, String(f.get('n')).trim(), f.get('p'), String(f.get('note') || '').trim());
-        try { localStorage.setItem('basma_patient', JSON.stringify({ n: f.get('n'), p: f.get('p') })); } catch { }
+        const r = await S.api.createBooking(d.id, slot, String(f.get('n')).trim(), f.get('p'), String(f.get('note') || '').trim(), ex);
+        try { localStorage.setItem('basma_patient', JSON.stringify({ n: f.get('n'), p: f.get('p'), age: ex.age || '', g: ex.gender || '', area: ex.area || '' })); } catch { }
         saveToken(r.token, { doctor: d.name, start_at: r.start_at });
         const link = baseUrl() + '#/b/' + r.token;
         let rc = ''; try { rc = (await S.api.getBooking(r.token))?.ref_code || ''; } catch { }
@@ -69,6 +81,7 @@ export async function pageTrack(token) {
       <div class="tiles" style="margin:0"><div class="tile"><span>الموعد</span><b style="font-size:20px">${hm(b.start_at)}</b><span>${fullWhen(b.start_at).split(' · ')[0]}</span></div><div class="tile"><span>باسم</span><b style="font-size:20px">${esc(b.patient_name)}</b></div></div>
       ${b.proposed_start_at && b.status === 'pending' ? `<div class="banner pending" style="margin:0">اقترح الطبيب موعداً بديلاً: <b>${fullWhen(b.proposed_start_at)}</b><div class="acts"><button class="btn pri sm" id="acc">قبول الموعد البديل</button></div></div>` : ''}
       ${b.doctor_note ? `<div class="banner approved" style="margin:0">ملاحظة العيادة: ${esc(b.doctor_note)}</div>` : ''}
+      ${bookingFacts(b).length ? `<div class="bfacts"><span class="hint">أرسلت للعيادة:</span>${bookingFacts(b).map(x => `<span class="fact">${esc(x)}</span>`).join('')}</div>` : ''}
       ${b.status === 'pending' && !b.proposed_start_at ? '<p class="hint" style="margin:0">بانتظار تأكيد العيادة. يمكنك التواصل معها عبر واتساب إن استعجلت.</p>' : ''}
       <div class="acts" style="margin:0">${d.whatsapp || d.phone ? `<a class="btn wa" href="${waLink(d, `مرحباً، بخصوص حجزي باسم ${b.patient_name} يوم ${fullWhen(b.start_at)}`)}" target="_blank" rel="noopener">${IX.wa}واتساب العيادة</a>` : ''}${d.phone ? `<a class="btn" href="${telLink(d)}">${IX.call}اتصال</a>` : ''}${hasLoc(d) ? `<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${+d.lat},${+d.lng}" target="_blank" rel="noopener">${IX.pin}الاتجاهات</a>` : ''}${active ? '<button class="btn del" id="cnl">إلغاء الحجز</button>' : ''}</div>
       <div id="revBox"></div></div></div></section>`);
