@@ -1,6 +1,6 @@
 // DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // الدخول والتسجيل واستعادة كلمة المرور
-import { $, $$, toast, errMsg, setApp, setMeta, wrapMsg, store } from '../core/util.js';
+import { $, $$, toast, errMsg, setApp, setMeta, wrapMsg, store, toastErr, toastOk } from '../core/util.js';
 import { S } from '../core/state.js';
 
 export function pageLogin(params, refreshUser) {
@@ -20,7 +20,7 @@ export function pageLogin(params, refreshUser) {
       <p class="hint" id="lerr" role="alert" style="color:var(--danger);margin:0"></p>
       <button class="btn pri" id="lb">${mode === 'in' ? 'دخول' : 'إنشاء الحساب'}</button>${mode === 'in' ? '<button type="button" class="linkb" id="fg">نسيت كلمة المرور؟</button>' : ''}</form></div></section>`);
     $$('.seg button').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
-    $('#fg') && ($('#fg').onclick = async () => { const e = $('#lf').e.value.trim(); if (!e) return toast('اكتب بريدك أولاً'); try { await S.api.resetPassword(e); toast('إذا كان البريد مسجّلاً ستصلك رسالة إعادة التعيين'); } catch (er) { toast(errMsg(er)); } });
+    $('#fg') && ($('#fg').onclick = async () => { const e = $('#lf').e.value.trim(); if (!e) return toast('اكتب بريدك أولاً'); try { await S.api.resetPassword(e); toast('إذا كان البريد مسجّلاً ستصلك رسالة إعادة التعيين'); } catch (er) { toastErr(errMsg(er)); } });
     $('#lf').onsubmit = async ev => {
       ev.preventDefault(); const f = ev.target, b = $('#lb'), err = $('#lerr'); err.textContent = '';
       const email = f.e.value.trim(), pw = f.p.value;
@@ -40,5 +40,5 @@ export function pageLogin(params, refreshUser) {
 export function pageNewPass() {
   setMeta('كلمة مرور جديدة');
   setApp(`<section class="band"><div class="wrap auth"><h1 style="font-size:28px;margin-bottom:14px">كلمة مرور جديدة</h1><form class="f box" id="np"><label>كلمة المرور الجديدة<input name="p" type="password" minlength="8" required dir="ltr" autocomplete="new-password"></label><label>تأكيدها<input name="p2" type="password" minlength="8" required dir="ltr" autocomplete="new-password"></label><button class="btn pri">حفظ</button></form></div></section>`);
-  $('#np').onsubmit = async e => { e.preventDefault(); const f = e.target; if (f.p.value !== f.p2.value) return toast('كلمتا المرور غير متطابقتين'); if (f.p.value.length < 8) return toast('8 أحرف على الأقل'); try { await S.api.updatePassword(f.p.value); toast('تم تغيير كلمة المرور'); location.hash = '#/dash'; } catch (er) { toast(errMsg(er)); } };
+  $('#np').onsubmit = async e => { e.preventDefault(); const f = e.target; if (f.p.value !== f.p2.value) return toast('كلمتا المرور غير متطابقتين'); if (f.p.value.length < 8) return toast('8 أحرف على الأقل'); try { await S.api.updatePassword(f.p.value); toastOk('تم تغيير كلمة المرور'); location.hash = '#/dash'; } catch (er) { toastErr(errMsg(er)); } };
 }

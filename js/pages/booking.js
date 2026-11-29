@@ -1,8 +1,9 @@
 // DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // الحجز: نافذة اختيار اليوم والموعد، صفحة متابعة الحجز، حجوزاتي
-import { $, $$, esc, todayBG, isoDay, DAYS, MONTHS, hm, fullWhen, validPhone, toast, errMsg, openModal, closeModal, setApp, setMeta, wrapMsg, waLink, telLink, docHref, copy, baseUrl, hasLoc } from '../core/util.js';
+import { $, $$, esc, todayBG, isoDay, DAYS, MONTHS, hm, fullWhen, validPhone, toast, errMsg, openModal, closeModal, setApp, setMeta, wrapMsg, waLink, telLink, docHref, copy, baseUrl, hasLoc, toastErr, toastOk } from '../core/util.js';
 import { S, BSTATUS, REASONS, GENDERS, bookingFacts, myTokens, saveToken } from '../core/state.js';
 import { IB, IX, emptyBox } from '../core/art.js';
+import { icon, starIc } from '../core/icons.js';
 import { avatar } from '../components/doctor.js';
 
 export function openBooking(d) {
@@ -34,10 +35,10 @@ export function openBooking(d) {
         <label>الجنس<select name="g"><option value="">—</option>${Object.entries(GENDERS).map(([k, v]) => `<option value="${k}" ${last.g === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
         <div class="row2"><label>منطقتك<select name="area"><option value="">—</option>${(S.lists?.areas || []).map(a => `<option ${last.area === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}<option value="أخرى" ${last.area === 'أخرى' ? 'selected' : ''}>خارج القائمة</option></select></label>
         <label>سبب الزيارة<select name="rs"><option value="">—</option>${Object.entries(REASONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label></div>
-        <div class="seg" role="radiogroup" aria-label="أول زيارة لهذه العيادة؟"><span class="hint">أول زيارة لهذه العيادة؟</span>
+        <div class="fvseg" role="radiogroup" aria-label="أول زيارة لهذه العيادة؟"><span class="hint">أول زيارة لهذه العيادة؟</span>
           <label><input type="radio" name="fv" value="1">نعم</label><label><input type="radio" name="fv" value="0">لا، راجعتها قبل</label></div>
         <label>ملاحظة للطبيب<input name="note" maxlength="200" placeholder="مثلاً: ألم في الضرس من يومين"></label>
-        <p class="hint" style="margin:0">🔒 تظهر هذه المعلومات لطبيب العيادة فقط. لا نطلب تاريخاً مرضياً ولا موقعك الدقيق.</p>
+        <p class="hint" style="margin:0">${icon('lock', 'ic sm')} تظهر هذه المعلومات لطبيب العيادة فقط. لا نطلب تاريخاً مرضياً ولا موقعك الدقيق.</p>
       </fieldset>
       <label class="consent"><input type="checkbox" required name="ok">أوافق على مشاركة اسمي ورقمي وما كتبته أعلاه مع العيادة لتأكيد الموعد فقط.</label>
       <p class="hint" id="berr" role="alert" style="color:var(--danger);margin:0"></p>
@@ -58,7 +59,7 @@ export function openBooking(d) {
         const link = baseUrl() + '#/b/' + r.token;
         let rc = ''; try { rc = (await S.api.getBooking(r.token))?.ref_code || ''; } catch { }
         $('#mbox').querySelector('.tx').innerHTML = `<div style="text-align:center;display:grid;gap:12px;justify-items:center;padding:10px 0">
-          <div style="width:72px;height:72px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-size:36px">✓</div>
+          <div style="width:72px;height:72px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-size:36px">${icon('check', 'ic lg')}</div>
           <h2>وصل طلبك للعيادة</h2>${rc ? `<div style="display:grid;gap:4px;justify-items:center"><span class="hint">رقم حجزك</span><span class="ref" id="refc">${esc(rc)}</span></div>` : ''}<p style="margin:0">${fullWhen(r.start_at)}<br><span class="hint">الحالة: ${BSTATUS.pending}. ستصلك النتيجة في صفحة متابعة الحجز.</span></p>
           <a class="btn pri" href="#/b/${esc(r.token)}">متابعة الحجز</a><button class="btn sm" id="cpl">نسخ رابط المتابعة</button>
           <p class="hint">احفظ رقم الحجز أو الرابط: تتابع بهما الحجز أو تلغيه${S.me ? '' : ' من أي جهاز (من «متابعة حجز» برقم الحجز وآخر 4 أرقام من هاتفك)'}.</p></div>`;
@@ -86,16 +87,16 @@ export async function pageTrack(token) {
       <div class="acts" style="margin:0">${d.whatsapp || d.phone ? `<a class="btn wa" href="${waLink(d, `مرحباً، بخصوص حجزي باسم ${b.patient_name} يوم ${fullWhen(b.start_at)}`)}" target="_blank" rel="noopener">${IX.wa}واتساب العيادة</a>` : ''}${d.phone ? `<a class="btn" href="${telLink(d)}">${IX.call}اتصال</a>` : ''}${hasLoc(d) ? `<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${+d.lat},${+d.lng}" target="_blank" rel="noopener">${IX.pin}الاتجاهات</a>` : ''}${active ? '<button class="btn del" id="cnl">إلغاء الحجز</button>' : ''}</div>
       <div id="revBox"></div></div></div></section>`);
   saveToken(token, { doctor: d.name, start_at: b.start_at, status: b.status });
-  $('#cnl') && ($('#cnl').onclick = async e => { const x = e.currentTarget; if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'متأكد من الإلغاء؟'; return; } x.disabled = true; try { await S.api.cancelBooking(token); toast('أُلغي الحجز'); pageTrack(token); } catch (er) { toast(errMsg(er)); x.disabled = false; } });
-  $('#acc') && ($('#acc').onclick = async e => { e.currentTarget.disabled = true; try { await S.api.acceptProposal(token); toast('تم تأكيد الموعد الجديد'); pageTrack(token); } catch (er) { toast(errMsg(er)); e.currentTarget.disabled = false; } });
+  $('#cnl') && ($('#cnl').onclick = async e => { const x = e.currentTarget; if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'متأكد من الإلغاء؟'; return; } x.disabled = true; try { await S.api.cancelBooking(token); toastOk('أُلغي الحجز'); pageTrack(token); } catch (er) { toastErr(errMsg(er)); x.disabled = false; } });
+  $('#acc') && ($('#acc').onclick = async e => { e.currentTarget.disabled = true; try { await S.api.acceptProposal(token); toastOk('تم تأكيد الموعد الجديد'); pageTrack(token); } catch (er) { toastErr(errMsg(er)); e.currentTarget.disabled = false; } });
   const rb = $('#revBox');
   if (b.status === 'completed' && !b.review) {
     let rating = 0;
-    rb.innerHTML = `<form class="f" id="rf" style="border-top:1px solid var(--line);padding-top:14px"><h3>قيّم زيارتك</h3><div id="rst" role="radiogroup" aria-label="التقييم" style="display:flex;gap:4px">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="false" aria-label="${n} من 5" data-n="${n}" style="background:none;border:0;font-size:34px;color:var(--line);cursor:pointer;min-width:44px">★</button>`).join('')}</div>
+    rb.innerHTML = `<form class="f" id="rf" style="border-top:1px solid var(--line);padding-top:14px"><h3>قيّم زيارتك</h3><div id="rst" role="radiogroup" aria-label="التقييم" style="display:flex;gap:4px">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="false" aria-label="${n} من 5" data-n="${n}" style="background:none;border:0;font-size:34px;color:var(--line);cursor:pointer;min-width:44px">${starIc(true)}</button>`).join('')}</div>
       <label>تعليقك (اختياري)<textarea name="c" maxlength="600" placeholder="كيف كانت تجربتك؟ لا تكتب معلومات طبية خاصة."></textarea></label><button class="btn pri" id="rsend">نشر التقييم</button></form>`;
     $$('#rst button').forEach(x => x.onclick = () => { rating = +x.dataset.n; $$('#rst button').forEach(y => { const on = +y.dataset.n <= rating; y.style.color = on ? 'var(--gold)' : 'var(--line)'; y.setAttribute('aria-checked', +y.dataset.n === rating); }); });
-    $('#rf').onsubmit = async e => { e.preventDefault(); if (!rating) return toast('اختر عدد النجوم'); const btn = $('#rsend'); btn.disabled = true; try { await S.api.addReview(token, rating, new FormData(e.target).get('c')); toast('شكراً، نُشر تقييمك'); pageTrack(token); } catch (er) { toast(errMsg(er)); btn.disabled = false; } };
-  } else if (b.review) rb.innerHTML = `<p style="border-top:1px solid var(--line);padding-top:14px;margin:0">تقييمك: <span class="stars">${'★'.repeat(b.review.rating)}</span> ${b.review.comment ? '— ' + esc(b.review.comment) : ''}</p>`;
+    $('#rf').onsubmit = async e => { e.preventDefault(); if (!rating) return toast('اختر عدد النجوم'); const btn = $('#rsend'); btn.disabled = true; try { await S.api.addReview(token, rating, new FormData(e.target).get('c')); toastOk('شكراً، نُشر تقييمك'); pageTrack(token); } catch (er) { toastErr(errMsg(er)); btn.disabled = false; } };
+  } else if (b.review) rb.innerHTML = `<p style="border-top:1px solid var(--line);padding-top:14px;margin:0">تقييمك: <span class="stars">${Array.from({ length: b.review.rating }, () => starIc(true)).join('')}</span> ${b.review.comment ? '— ' + esc(b.review.comment) : ''}</p>`;
 }
 
 export async function pageMy() {

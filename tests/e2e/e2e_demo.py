@@ -128,9 +128,9 @@ with sync_playwright() as p:
     pg.goto(U + '#/map'); pg.wait_for_timeout(600); pg.click('#gps'); pg.wait_for_timeout(500); pg.screenshot(path=f'shots/{tag}_map.png')
     ok(f'{tag}: الخارطة والأقرب', pg.locator('#mlist .km').count() >= 3)
     pg.goto(U + '#/'); pg.wait_for_timeout(600); pg.screenshot(path=f'shots/{tag}_light.png')
-    ok(f'{tag}: الوضع الفاتح افتراضي', pg.evaluate('document.documentElement.dataset.theme') == 'light')
+    ok(f'{tag}: الوضع الداكن افتراضي v5.5', pg.evaluate('document.documentElement.dataset.theme') == 'dark')
     pg.click('#themeBtn'); pg.wait_for_timeout(300); pg.screenshot(path=f'shots/{tag}_dark.png')
-    ok(f'{tag}: الوضع الداكن', pg.evaluate('document.documentElement.dataset.theme') == 'dark'); pg.click('#themeBtn')
+    ok(f'{tag}: التبديل للوضع الفاتح', pg.evaluate('document.documentElement.dataset.theme') == 'light'); pg.click('#themeBtn')
     pg.goto(U + '#/nothing'); pg.wait_for_timeout(300)
     ok(f'{tag}: صفحة 404 داخلية', '404' in pg.inner_text('#app'))
     w = [pg.evaluate("(async()=>{location.hash=arguments[0];await new Promise(r=>setTimeout(r,500));return document.documentElement.scrollWidth})()".replace('arguments[0]', repr(h))) for h in ['#/', '#/map', '#/d/ali-hassan', '#/my']]

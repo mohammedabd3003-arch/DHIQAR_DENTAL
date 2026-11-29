@@ -1,13 +1,14 @@
 // DR.UR © 2026 — جميع الحقوق محفوظة.
 // معرض الحالات السريرية + «دقيقة من صحتك» (المحتوى المنشور فقط — لا محتوى وهمي)
 import { $, $$, esc, setApp, setMeta, dayLabel } from '../core/util.js';
+import { icon } from '../core/icons.js';
 import { S, loadPublic } from '../core/state.js';
 import { emptyBox } from '../core/art.js';
 import { tile, bindTiles } from '../components/doctor.js';
 
 export async function pageCases() {
   setMeta('الحالات السريرية', 'حالات قبل وبعد من أطباء معتمدين، تُنشر بموافقة المرضى وبعد مراجعة الإدارة.');
-  setApp(`<section class="band"><div class="wrap"><span class="eyebrow">Clinical Cases</span>
+  setApp(`<section class="band"><div class="wrap"><span class="eyebrow">${icon('compare')}معرض الحالات</span>
     <div class="sec-head" style="margin-top:8px"><div><h1 style="font-size:clamp(28px,4vw,40px)">الحالات السريرية</h1>
     <p>نتائج حقيقية من أطباء معتمدين. كل حالة تُنشر بموافقة موثّقة من المريض، دون اسمه أو وجهه، وبعد مراجعة إدارة DR.UR. اسحب على الصورة لمقارنة قبل وبعد.</p></div></div>
     <nav class="chips scroll" style="padding:0 0 16px;border:0" aria-label="التصنيف" id="ccat"></nav>
@@ -33,7 +34,7 @@ export const tipCard = t => `<article class="tip">${t.image_url && /^https:\/\//
 
 export async function pageMinute() {
   setMeta('دقيقة من صحتك', 'نصائح قصيرة للعناية بالفم والأسنان تنشرها إدارة DR.UR مع مصادرها.');
-  setApp(`<section class="band"><div class="wrap"><div class="dm-head"><span class="clock">1:00</span><div><span class="eyebrow">Dental Minute</span>
+  setApp(`<section class="band"><div class="wrap"><div class="dm-head"><span class="clock">1:00</span><div><span class="eyebrow">${icon('clock')}دقيقة من صحتك</span>
     <h1 style="font-size:clamp(28px,4vw,40px);margin-top:4px">دقيقة من صحتك</h1></div></div>
     <p style="color:var(--muted);max-width:62ch;margin:14px 0 26px">نصائح قصيرة تُقرأ في دقيقة، مع المصدر العلمي واسم من راجعها. هي للتوعية فقط ولا تغني عن زيارة طبيب الأسنان.</p>
     <div class="tips" id="mlist">${'<div class="sk" style="height:160px"></div>'.repeat(3)}</div></div></section>`);

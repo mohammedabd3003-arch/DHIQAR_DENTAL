@@ -2,6 +2,7 @@
 // شاشة اختيار المسار (طبيب / مراجع / ضيف)، صفحة «انضم كطبيب»، ومتابعة الحجز برقمه
 import { $, esc, errMsg, setApp, setMeta, store } from '../core/util.js';
 import { S } from '../core/state.js';
+import { icon } from '../core/icons.js';
 
 const I = {
   doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v5a5 5 0 0010 0V3"/><path d="M12 13v3a4 4 0 008 0v-1"/><circle cx="20" cy="13" r="2"/></svg>',
@@ -16,9 +17,9 @@ export function pageWelcome() {
   setApp(`<section class="welcome"><div class="head"><span class="wm"><b>DR.</b><i>UR</i></span>
     <h1 style="font-size:clamp(24px,4vw,34px)">أهلاً بك في عالم DR.UR</h1><p>منصة تجمع أطباء الأسنان والمرضى في مكان واحد.</p></div>
     <nav class="paths" aria-label="اختر طريقة الدخول">
-      <a class="path doc" href="#/join" data-p="doctor"><span class="pi">${I.doc}</span><b>أنا طبيب</b><span>انضم إلى مجتمع الأطباء وقدّم طلب اعتمادك.</span><span class="go">ابدأ الطلب ←</span></a>
-      <a class="path pat" href="#/" data-p="patient"><span class="pi">${I.pat}</span><b>أنا مراجع</b><span>اكتشف الأطباء والخدمات واحجز موعدك.</span><span class="go">ابحث عن طبيب ←</span></a>
-      <a class="path" href="#/" data-p="guest"><span class="pi">${I.guest}</span><b>متابعة كضيف</b><span>استكشف المنصة دون إنشاء حساب.</span><span class="go">تصفح المنصة ←</span></a>
+      <a class="path doc" href="#/join" data-p="doctor"><span class="pi">${I.doc}</span><b>أنا طبيب</b><span>انضم إلى مجتمع الأطباء وقدّم طلب اعتمادك.</span><span class="go">ابدأ الطلب ${icon('chevron', 'ic sm')}</span></a>
+      <a class="path pat" href="#/" data-p="patient"><span class="pi">${I.pat}</span><b>أنا مراجع</b><span>اكتشف الأطباء والخدمات واحجز موعدك.</span><span class="go">ابحث عن طبيب ${icon('chevron', 'ic sm')}</span></a>
+      <a class="path" href="#/" data-p="guest"><span class="pi">${I.guest}</span><b>متابعة كضيف</b><span>استكشف المنصة دون إنشاء حساب.</span><span class="go">تصفح المنصة ${icon('chevron', 'ic sm')}</span></a>
     </nav><p class="hint" style="text-align:center;margin:0">لديك حساب؟ <a href="#/login" style="color:var(--teal-ink)">سجّل الدخول</a> · يمكنك تغيير اختيارك في أي وقت من زر «${S.me ? 'حسابك' : 'طريقتك'}» أعلى الصفحة.</p></section>`);
   const cur = S.me ? (S.role === 'doctor' ? 'doctor' : S.role === 'patient' ? 'patient' : '') : store.get('drur_path', '');
   document.querySelectorAll('.path').forEach(a => {
@@ -36,7 +37,7 @@ export function pageJoin() {
   }
   if (S.me) { location.hash = '#/dash'; return; } // حساب مراجع موجود: يكمل الطلب من لوحته
   setApp(`<section class="band"><div class="wrap" style="max-width:760px">
-    <span class="eyebrow">DR.UR Doctors</span><h1 style="font-size:clamp(26px,4vw,36px);margin:8px 0 10px">انضم إلى دليل أطباء الأسنان</h1>
+    <span class="eyebrow">${icon('stethoscope')}بوابة الأطباء</span><h1 style="font-size:clamp(26px,4vw,36px);margin:12px 0 10px">انضم إلى دليل أطباء الأسنان</h1>
     <p style="color:var(--muted);margin:0 0 22px">طلب واحد بخمس خطوات. تبقى صفحتك غير ظاهرة وصلاحيات الطبيب مغلقة حتى تراجع الإدارة بياناتك ومستندات مزاولة المهنة.</p>
     ${joinSteps(0)}
     <div class="info">
@@ -50,7 +51,7 @@ export function pageJoin() {
 
 export function pageTrackLookup(params) {
   setMeta('متابعة حجز');
-  setApp(`<section class="band"><div class="wrap auth"><span class="eyebrow">حجوزاتي</span><h1 style="font-size:28px;margin:8px 0 6px">متابعة حجز</h1>
+  setApp(`<section class="band"><div class="wrap auth"><span class="eyebrow">${icon('calendarCheck')}حجوزاتي</span><h1 style="font-size:28px;margin:12px 0 6px">متابعة حجز</h1>
     <p style="color:var(--muted);margin:0 0 18px">اكتب رقم الحجز الذي ظهر لك عند الحجز (مثل UR-7KD3QF) وآخر 4 أرقام من الهاتف المستخدم في الحجز.</p>
     <form class="f box" id="tf" novalidate><label>رقم الحجز<input name="r" dir="ltr" autocomplete="off" autocapitalize="characters" placeholder="UR-XXXXXX" value="${esc(params.get('r') || '')}" required></label>
     <label>آخر 4 أرقام من الهاتف<input name="l" dir="ltr" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="off" required></label>

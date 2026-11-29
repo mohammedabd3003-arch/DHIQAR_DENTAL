@@ -1,6 +1,7 @@
 // DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // أدوات عامة: DOM، النصوص، الوقت بتوقيت بغداد، الهاتف، الرسائل
 import { publicBase, nativeShare } from './native.js';
+import { icon } from './icons.js';
 export const $ = s => document.querySelector(s);
 export const $$ = s => [...document.querySelectorAll(s)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -61,11 +62,22 @@ export const store = {
 export const sessionKey = () => { let k = store.get('basma_sk'); if (!k) { k = uidGen(); store.set('basma_sk', k); } return k; };
 
 /* ---------- واجهة المستخدم ---------- */
-export function toast(t, ms = 3200) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), ms); }
+// kind: info | ok | err — كل رسالة بأيقونتها ولونها
+const TK = { info: 'info', ok: 'check', err: 'alert' };
+export function toast(t, ms = 3200, kind = 'info') { const e = $('#toast'); e.className = 'toast ' + kind; e.innerHTML = icon(TK[kind] || 'info') + `<span>${esc(t)}</span>`; e.style.pointerEvents = ''; requestAnimationFrame(() => e.classList.add('on')); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), ms); }
+export const toastOk = (t, ms = 3200) => toast(t, ms, 'ok');
+export const toastErr = (t, ms = 4200) => toast(t, ms, 'err');
 export function toastAction(t, label, fn) { const e = $('#toast'); e.innerHTML = `${esc(t)} <button class="btn sm pri" style="margin-inline-start:10px">${esc(label)}</button>`; e.style.pointerEvents = 'auto'; e.classList.add('on'); e.querySelector('button').onclick = fn; }
-export async function copy(t) { try { await navigator.clipboard.writeText(t); toast('تم النسخ'); } catch { toast(t); } }
+export async function copy(t) { try { await navigator.clipboard.writeText(t); toastOk('تم النسخ'); } catch { toast(t); } }
 export async function share(title, url) { if (await nativeShare(title, url)) return; if (navigator.share) { try { await navigator.share({ title, url }); return; } catch { return; } } copy(url); }
-export const setApp = h => { $('#app').innerHTML = h; };
+// ظهور الأقسام بلطف عند التمرير (يُلغى مع «تقليل الحركة» أو بدون IntersectionObserver)
+let revealIO = null;
+function reveal() {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  revealIO ||= new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  $$('#app section.band:not(.hero):not(.dhead)').forEach((el, i) => { if (el.getBoundingClientRect().top < innerHeight) return; el.classList.add('rv'); revealIO.observe(el); });
+}
+export const setApp = h => { $('#app').innerHTML = h; reveal(); };
 export const wrapMsg = t => `<div class="band"><div class="wrap"><div class="msg">${t}</div></div></div>`;
 export function setDact(h) { const e = $('#dact'); e.innerHTML = h; e.hidden = !h; document.body.classList.toggle('has-dact', !!h); }
 export function openModal(html, onClose) {
@@ -74,7 +86,7 @@ export function openModal(html, onClose) {
   const f = $('#mbox').querySelector('input,select,textarea,button:not(#mx)'); setTimeout(() => f && f.focus({ preventScroll: true }), 50);
 }
 export function closeModal() { const m = $('#modal'); if (!m.classList.contains('on')) return; m.classList.remove('on'); const f = m._onClose; m._onClose = null; f && f(); }
-export function confirm2(b, fn) { if (b.dataset.sure !== '1') { const t = b.textContent; b.dataset.sure = '1'; b.textContent = 'تأكيد؟'; setTimeout(() => { b.dataset.sure = ''; b.textContent = t; }, 4000); return; } b.disabled = true; fn().catch(er => { toast(errMsg(er)); b.disabled = false; }); }
+export function confirm2(b, fn) { if (b.dataset.sure !== '1') { const t = b.textContent; b.dataset.sure = '1'; b.textContent = 'تأكيد؟'; setTimeout(() => { b.dataset.sure = ''; b.textContent = t; }, 4000); return; } b.disabled = true; fn().catch(er => { toastErr(errMsg(er)); b.disabled = false; }); }
 export const skel = (n, h = 98) => `<div class="sk" style="height:${h}px"></div>`.repeat(n);
 export function bars(rows) { const mx = Math.max(1, ...rows.map(r => r[1])); return `<div class="bars">${rows.map(([l, v]) => `<div class="brow"><span>${esc(l)}</span><span><i style="width:${Math.max(2, v / mx * 100)}%"></i></span><span class="num">${v}</span></div>`).join('')}</div>`; }
 export function setMeta(title, desc) { document.title = title ? `${title} — دكتور أور` : 'دكتور أور — دليل أطباء الأسنان'; const m = document.querySelector('meta[name=description]'); if (m && desc) m.setAttribute('content', desc); }

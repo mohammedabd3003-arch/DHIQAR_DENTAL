@@ -3,6 +3,7 @@
 import { $, $$, esc, toast, toastAction, setApp, setDact, wrapMsg, closeModal, openModal, setMeta, store, ago, errMsg } from './core/util.js';
 import { S, isStaff, myTokens } from './core/state.js';
 import { BI, IB, IX, emptyBox } from './core/art.js';
+import { icon } from './core/icons.js';
 import { killMaps } from './core/maps.js';
 import { Live } from './services/live.js';
 import { Demo } from './services/demo.js';
@@ -14,13 +15,13 @@ import { pageTrack, pageMy } from './pages/booking.js';
 import { pageLogin, pageNewPass } from './pages/auth.js';
 import { pageWelcome, pageJoin, pageTrackLookup } from './pages/welcome.js';
 
-export const VERSION = '5.4.1';
+export const VERSION = '5.5.0';
 const cfg = window.BASMA_CONFIG || {};
 const LIVE = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
 S.api = LIVE ? Live(cfg) : Demo();
 
 /* ---------- السمة ---------- */
-function applyTheme(t) { document.documentElement.dataset.theme = t; store.set('basma_theme', t); const m = document.querySelector('meta[name=theme-color]'); m && m.setAttribute('content', t === 'light' ? '#F6F5F0' : '#0E161C'); statusBar(t); const b = $('#themeBtn'); if (b) { b.innerHTML = t === 'light' ? IB.moon : IB.sun; b.setAttribute('aria-label', t === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'); } }
+function applyTheme(t) { document.documentElement.dataset.theme = t; store.set('drur_theme', t); const m = document.querySelector('meta[name=theme-color]'); m && m.setAttribute('content', t === 'light' ? '#F6F5F0' : '#07131C'); statusBar(t); const b = $('#themeBtn'); if (b) { b.innerHTML = t === 'light' ? IB.moon : IB.sun; b.setAttribute('aria-label', t === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'); } }
 
 /* ---------- التنقل ---------- */
 function nav() {
@@ -35,12 +36,21 @@ function nav() {
   const short = { '': 'الأطباء', map: 'الخارطة', cases: 'الحالات', minute: 'دقيقة', admin: 'الإدارة', dash: 'لوحتي', login: 'دخول', my: 'حجوزاتي' };
   const BL = L.filter(([k]) => !(k === 'my' && L.some(x => x[0] === 'login')) && !(k === 'minute' && L.length > 5));
   $('#bnav').innerHTML = BL.map(([k]) => `<a href="#/${k}" class="${on(k) ? 'on' : ''}" ${on(k) ? 'aria-current="page"' : ''}><i>${BI[k] || BI.dash}</i>${short[k]}</a>`).join('');
+  // صفحة داخلية = ليست من أقسام الشريط السفلي: يظهر زر الرجوع ويختفي الشريط السفلي
+  const root = r === '' || BL.some(([k]) => k === r), inner = !root && !(r === 'welcome' && navDepth() <= 1);
+  $('#backBtn').hidden = !inner || r === 'welcome' && navDepth() <= 1; document.body.classList.toggle('inner', !root);
   $('#bell').hidden = !S.me;
   // زر «طريقتك»: يرجع لشاشة الاختيار (طبيب / مراجع / ضيف) من أي صفحة
   const PL = { guest: 'ضيف', patient: 'مراجع', doctor: 'طبيب' }, RL = { patient: 'مراجع', doctor: 'طبيب', moderator: 'مشرف', admin: 'مدير', super_admin: 'مدير' };
   const lbl = S.me ? (RL[S.role] || 'حسابي') : (PL[store.get('drur_path', '')] || 'اختر');
   const pb = $('#pathBtn'); if (pb) { $('#pathLbl').textContent = lbl; pb.classList.toggle('on', r === 'welcome'); pb.title = 'أنت الآن: ' + lbl + ' — اضغط للتغيير'; }
 }
+
+/* ---------- الرجوع: يعمل مع زر الهاتف والمتصفح ---------- */
+// كل صفحة داخل التطبيق تحمل عمقها في history.state، فنعرف إن كان قبلها صفحة منّا نرجع إليها
+const navDepth = () => (history.state && history.state.d) || 1;
+function markDepth() { if (!history.state || !history.state.d) { const prev = +sessionStorage.getItem('drur_depth') || 0; try { history.replaceState({ ...(history.state || {}), d: prev + 1 }, ''); } catch { } } try { sessionStorage.setItem('drur_depth', navDepth()); } catch { } }
+function goBack() { if (navDepth() > 1) history.back(); else location.replace('#/'); }
 
 /* ---------- الإشعارات ---------- */
 async function refreshBell() { if (!S.me) return; try { S.unread = await S.api.unreadCount(); const c = $('#bellCnt'); c.hidden = !S.unread; c.textContent = S.unread > 9 ? '9+' : S.unread; } catch { } }
@@ -57,7 +67,7 @@ async function refreshUser() { S.me = await S.api.user(); S.role = S.me ? await 
 
 /* ---------- التوجيه ---------- */
 async function route() {
-  closeModal(); killMaps(); setDact(''); nav();
+  closeModal(); killMaps(); setDact(''); markDepth(); nav();
   const raw = location.hash.replace(/^#\/?/, ''), [path, qs] = raw.split('?'), p = path.split('/').map(decodeURIComponent), params = new URLSearchParams(qs || '');
   try {
     switch (p[0]) {
@@ -111,7 +121,8 @@ function registerSW() {
 /* ---------- البداية ---------- */
 (async () => {
   try { initNative({ isModalOpen: () => $('#modal').classList.contains('on'), closeModal }); } catch (e) { console.error(e); }
-  applyTheme(store.get('basma_theme', 'light'));
+  applyTheme(store.get('drur_theme', 'dark'));
+  $('#brandMark').innerHTML = icon('tooth'); $('#backBtn').innerHTML = icon('back'); $('#backBtn').onclick = goBack;
   $('#themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
   $('#bell').onclick = openBell;
   document.addEventListener('click', e => { if (e.target.closest('[data-reload]')) location.reload(); });

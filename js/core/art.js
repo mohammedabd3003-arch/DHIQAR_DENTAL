@@ -1,20 +1,11 @@
 // DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
 // الرسوم والأيقونات: مشهد العيادة، الضرس الذهبي، أيقونات الواجهة
-export const VF='<svg class="vf" width="18" height="18" viewBox="0 0 24 24" aria-label="موثّق"><path fill="#0C7A71" d="M12 1l2.6 2.2 3.4-.4.9 3.3 3 1.7-1.2 3.2 1.2 3.2-3 1.7-.9 3.3-3.4-.4L12 23l-2.6-2.2-3.4.4-.9-3.3-3-1.7L3.3 13 2.1 9.8l3-1.7.9-3.3 3.4.4z"/><path d="M7.5 12.2l3 3 6-6" stroke="#0B2C3D" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-export const IC={pin:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
-  gps:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
-  up:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>',
-  lock:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>'};
-export const BI={'':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2"/></svg>',map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',cases:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/><path d="M6 15l2.5-3 2 2M14 15l2.5-3 3 3.5"/></svg>',admin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/></svg>'};BI.login=BI.dash;
-export const IX={
- wa:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.7 2.3a1 1 0 00-1.05-.23l-18 7a1 1 0 00.05 1.88l7.6 2.6 2.6 7.6a1 1 0 001.88.05l7-18a1 1 0 00-.08-.9zM10.9 12l5.6-5.6-4.6 7.1-.4-1.2z"/></svg>',
- call:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1 11.4 11.4 0 00.57 3.6 1 1 0 01-.25 1z"/></svg>',
- link:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5zm-1.2 13.2l5.3-5.3-1.4-1.4-3.9 3.9-1.9-1.9-1.4 1.4z"/></svg>',
- home:'<svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>',
- user:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.9-4.4 4.3-6.8 8.5-6.8s7.6 2.4 8.5 6.8z"/></svg>',
- bag:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6a2 2 0 012 2v1h3a2 2 0 012 2v10a3 3 0 01-3 3H5a3 3 0 01-3-3V8a2 2 0 012-2h3V5a2 2 0 012-2zm0 3h6V5H9zm2 5v2H9v2h2v2h2v-2h2v-2h-2v-2z"/></svg>',
- pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
- empty:'<svg class="ei" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M28 5H12a4 4 0 00-4 4v30a4 4 0 004 4h10"/><path d="M28 5l10 10v6"/><path d="M28 5v10h10"/><path d="M15 20h8M15 27h6"/><circle cx="33" cy="33" r="7"/><path d="M38 38l5 5"/></svg>'};
+import { icon } from './icons.js';
+export { icon };
+export const VF = `<span class="vf" role="img" aria-label="طبيب موثّق">${icon('badgeCheck', 'ic')}</span>`;
+export const IC = { pin: icon('mapPin'), gps: icon('gps'), up: icon('upload'), lock: icon('lock') };
+export const BI = { '': icon('stethoscope', 'bi'), map: icon('mapPin', 'bi'), cases: icon('compare', 'bi'), minute: icon('clock', 'bi'), admin: icon('shield', 'bi'), dash: icon('layout', 'bi'), login: icon('logIn', 'bi'), my: icon('calendarCheck', 'bi') };
+export const IX = { wa: icon('message'), call: icon('phone'), link: icon('shield'), home: icon('home'), user: icon('circleUser'), bag: icon('briefcase'), pin: icon('mapPin'), empty: icon('empty', 'ei') };
 export const ZIG='<svg viewBox="0 0 320 60" preserveAspectRatio="none" style="width:100%;height:100%"><g fill="none" stroke="#0C7A71" stroke-width="1.5"><rect x="40" y="46" width="240" height="14"/><rect x="80" y="32" width="160" height="14"/><rect x="115" y="18" width="90" height="14"/><rect x="140" y="6" width="40" height="12"/></g></svg>';
 export const SCENE=`<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 600" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="scg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12395A"/><stop offset="1" stop-color="#071A28"/></linearGradient><filter id="bl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter><filter id="bl2"><feGaussianBlur stdDeviation="16"/></filter><radialGradient id="lamp"><stop offset="0" stop-color="#DDEBFF" stop-opacity=".9"/><stop offset="1" stop-color="#DDEBFF" stop-opacity="0"/></radialGradient></defs>
 <rect width="1600" height="600" fill="url(#scg)"/>
@@ -48,12 +39,23 @@ export function tooth3D(){const n=++toothN,g=k=>k+n;return`<svg viewBox="0 0 420
 <g transform="rotate(-14 210 215)" filter="url(#${g('gl')})" clip-path="url(#${g('bot')})"><ellipse cx="210" cy="215" rx="185" ry="50" fill="none" stroke="url(#${g('rg')})" stroke-width="5"/><ellipse class="ring-run" cx="210" cy="215" rx="185" ry="50" fill="none" stroke="#FFF6D6" stroke-width="2.2" stroke-dasharray="60 1140" stroke-linecap="round"/><ellipse cx="210" cy="215" rx="196" ry="56" fill="none" stroke="#F3D892" stroke-width="1.2" opacity=".55"/></g>
 <g fill="#F6DC9A"><circle cx="58" cy="236" r="3"/><circle cx="372" cy="178" r="2.5"/><path d="M350 70l5 13 13 5-13 5-5 13-5-13-13-5 13-5z" opacity=".9"/></g></svg>`}
 export function safeImg(v){v=String(v||'');if(v.startsWith('demo:'))return'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(smile(v.slice(5)));if(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v))return v;if(/^https:\/\/[^\s"'<>]+$/.test(v))return v.replace(/&/g,'&amp;').replace(/"/g,'&quot;');if(/^blob:/.test(v))return v;return''}
-export const emptyBox=(t,extra='')=>`<div class="empty">${IX.empty}<span>${t}</span>${extra}</div>`;
-export const IB={
- bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 004 0"/></svg>',
- sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
- moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>',
- cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
- star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg>',
- share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
- doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>'};
+export const emptyBox = (t, extra = '', ic = 'empty') => `<div class="empty"><span class="eiw">${icon(ic, 'ei')}</span><span>${t}</span>${extra}</div>`;
+export const IB = { bell: icon('bell'), sun: icon('sun'), moon: icon('moon'), cal: icon('calendar'), star: icon('star'), share: icon('share'), doc: icon('doc') };
+/** ضرس الواجهة v5.5: مينا لامعة + جذور + هالة تركواز + خط مسح يشبه الأشعة (يتوقف مع «تقليل الحركة») */
+export function heroTooth() {
+  return `<svg class="tooth" viewBox="0 0 300 330" aria-hidden="true"><defs>
+<radialGradient id="ht-halo" cx="50%" cy="46%" r="50%"><stop offset="0" stop-color="#35C7BB" stop-opacity=".45"/><stop offset=".55" stop-color="#35C7BB" stop-opacity=".1"/><stop offset="1" stop-color="#35C7BB" stop-opacity="0"/></radialGradient>
+<linearGradient id="ht-en" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#E9EEF0"/><stop offset="1" stop-color="#AEBFC6"/></linearGradient>
+<linearGradient id="ht-rt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCE5E8"/><stop offset="1" stop-color="#7F98A2"/></linearGradient>
+<linearGradient id="ht-rim" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#5BE3D6"/><stop offset=".45" stop-color="#5BE3D6" stop-opacity="0"/></linearGradient>
+<linearGradient id="ht-scan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5BE3D6" stop-opacity="0"/><stop offset=".5" stop-color="#5BE3D6" stop-opacity=".55"/><stop offset="1" stop-color="#5BE3D6" stop-opacity="0"/></linearGradient>
+<clipPath id="ht-clip"><path d="M72 110C72 64 116 48 142 70C147 74 153 74 158 70C184 48 228 64 228 110C228 142 220 160 210 176C214 200 208 250 196 284C190 300 176 300 174 282C171 258 168 232 160 222C154 216 146 216 140 222C132 232 129 258 126 282C124 300 110 300 104 284C92 250 86 200 90 176C80 160 72 142 72 110Z"/></clipPath></defs>
+<circle cx="150" cy="158" r="150" fill="url(#ht-halo)"/>
+<g stroke="#5BE3D6" stroke-opacity=".14"><path d="M20 70H280M20 130H280M20 190H280M20 250H280"/><path d="M60 20V310M150 20V310M240 20V310"/></g>
+<path d="M92 168C86 200 92 250 104 284C110 300 124 300 126 282C129 258 132 232 140 222C146 216 154 216 160 222C168 232 171 258 174 282C176 300 190 300 196 284C208 250 214 200 208 168Z" fill="url(#ht-rt)"/>
+<path d="M72 110C72 64 116 48 142 70C147 74 153 74 158 70C184 48 228 64 228 110C228 142 220 160 210 176C196 190 104 190 90 176C80 160 72 142 72 110Z" fill="url(#ht-en)"/>
+<path d="M72 110C72 64 116 48 142 70C147 74 153 74 158 70C184 48 228 64 228 110C228 142 220 160 210 176" fill="none" stroke="url(#ht-rim)" stroke-width="3"/>
+<path d="M98 92C104 74 124 68 136 78" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+<g clip-path="url(#ht-clip)"><rect class="scanl" x="60" y="40" width="180" height="46" fill="url(#ht-scan)"/></g>
+<ellipse cx="150" cy="318" rx="70" ry="8" fill="#000" opacity=".3"/></svg>`;
+}

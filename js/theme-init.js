@@ -1,2 +1,3 @@
 // DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
-try{var t=localStorage.getItem('basma_theme');if(t)document.documentElement.dataset.theme=JSON.parse(t)}catch(e){}
+// v5.5: الداكن هو الافتراضي. مفتاح جديد حتى لا يبقى الزوار القدامى على الفاتح تلقائياً؛ من يختار الفاتح يُحفظ اختياره.
+try{var t=localStorage.getItem('drur_theme');document.documentElement.dataset.theme=t?JSON.parse(t):'dark'}catch(e){}

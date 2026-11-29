@@ -100,9 +100,9 @@ with sync_playwright() as p:
     ok(f'{tag}: المراجع لا يدخل الإدارة', 'للإدارة فقط' in pg.inner_text('#app'))
     # ----- الوضعان والصفحات القانونية -----
     pg.goto(U + '#/'); pg.wait_for_timeout(500)
-    ok(f'{tag}: الوضع الفاتح افتراضي', pg.evaluate('document.documentElement.dataset.theme') == 'light'); pg.screenshot(path=f'shots/v54_{tag}_home_light.png')
+    ok(f'{tag}: الوضع الداكن افتراضي v5.5', pg.evaluate('document.documentElement.dataset.theme') == 'dark'); pg.screenshot(path=f'shots/v54_{tag}_home_light.png')
     pg.click('#themeBtn'); pg.wait_for_timeout(300); pg.screenshot(path=f'shots/v54_{tag}_home_dark.png')
-    ok(f'{tag}: الوضع الداكن', pg.evaluate('document.documentElement.dataset.theme') == 'dark' and not overflow(pg)); pg.click('#themeBtn')
+    ok(f'{tag}: التبديل للوضع الفاتح', pg.evaluate('document.documentElement.dataset.theme') == 'light' and not overflow(pg)); pg.click('#themeBtn')
     for page, needle in [('about.html', 'حقوق الملكية'), ('terms.html', 'إيقاف الحسابات المخالفة'), ('privacy.html', 'حذف الحساب')]:
       pg.goto('http://127.0.0.1:8765/' + page); pg.wait_for_timeout(200)
       ok(f'{tag}: {page} موجودة ومحدّثة', needle in pg.inner_text('main') and 'DR.UR © 2026' in pg.inner_text('footer'))
