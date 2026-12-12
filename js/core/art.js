@@ -44,14 +44,14 @@ export const IB = { bell: icon('bell'), sun: icon('sun'), moon: icon('moon'), ca
 /** ضرس الواجهة v5.5: مينا لامعة + جذور + هالة تركواز + خط مسح يشبه الأشعة (يتوقف مع «تقليل الحركة») */
 export function heroTooth() {
   return `<svg class="tooth" viewBox="0 0 300 330" aria-hidden="true"><defs>
-<radialGradient id="ht-halo" cx="50%" cy="46%" r="50%"><stop offset="0" stop-color="#35C7BB" stop-opacity=".45"/><stop offset=".55" stop-color="#35C7BB" stop-opacity=".1"/><stop offset="1" stop-color="#35C7BB" stop-opacity="0"/></radialGradient>
+<radialGradient id="ht-halo" cx="50%" cy="46%" r="50%"><stop offset="0" stop-color="#3B82F6" stop-opacity=".45"/><stop offset=".55" stop-color="#3B82F6" stop-opacity=".1"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></radialGradient>
 <linearGradient id="ht-en" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#E9EEF0"/><stop offset="1" stop-color="#AEBFC6"/></linearGradient>
 <linearGradient id="ht-rt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCE5E8"/><stop offset="1" stop-color="#7F98A2"/></linearGradient>
-<linearGradient id="ht-rim" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#5BE3D6"/><stop offset=".45" stop-color="#5BE3D6" stop-opacity="0"/></linearGradient>
-<linearGradient id="ht-scan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5BE3D6" stop-opacity="0"/><stop offset=".5" stop-color="#5BE3D6" stop-opacity=".55"/><stop offset="1" stop-color="#5BE3D6" stop-opacity="0"/></linearGradient>
+<linearGradient id="ht-rim" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#67E8F9"/><stop offset=".45" stop-color="#67E8F9" stop-opacity="0"/></linearGradient>
+<linearGradient id="ht-scan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#67E8F9" stop-opacity="0"/><stop offset=".5" stop-color="#67E8F9" stop-opacity=".55"/><stop offset="1" stop-color="#67E8F9" stop-opacity="0"/></linearGradient>
 <clipPath id="ht-clip"><path d="M72 110C72 64 116 48 142 70C147 74 153 74 158 70C184 48 228 64 228 110C228 142 220 160 210 176C214 200 208 250 196 284C190 300 176 300 174 282C171 258 168 232 160 222C154 216 146 216 140 222C132 232 129 258 126 282C124 300 110 300 104 284C92 250 86 200 90 176C80 160 72 142 72 110Z"/></clipPath></defs>
 <circle cx="150" cy="158" r="150" fill="url(#ht-halo)"/>
-<g stroke="#5BE3D6" stroke-opacity=".14"><path d="M20 70H280M20 130H280M20 190H280M20 250H280"/><path d="M60 20V310M150 20V310M240 20V310"/></g>
+<g stroke="#67E8F9" stroke-opacity=".14"><path d="M20 70H280M20 130H280M20 190H280M20 250H280"/><path d="M60 20V310M150 20V310M240 20V310"/></g>
 <path d="M92 168C86 200 92 250 104 284C110 300 124 300 126 282C129 258 132 232 140 222C146 216 154 216 160 222C168 232 171 258 174 282C176 300 190 300 196 284C208 250 214 200 208 168Z" fill="url(#ht-rt)"/>
 <path d="M72 110C72 64 116 48 142 70C147 74 153 74 158 70C184 48 228 64 228 110C228 142 220 160 210 176C196 190 104 190 90 176C80 160 72 142 72 110Z" fill="url(#ht-en)"/>
 <path d="M72 110C72 64 116 48 142 70C147 74 153 74 158 70C184 48 228 64 228 110C228 142 220 160 210 176" fill="none" stroke="url(#ht-rim)" stroke-width="3"/>

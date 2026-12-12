@@ -1,3 +1,3 @@
 // DR.UR © 2026 — جميع الحقوق محفوظة. ملكية خاصة، انظر LICENSE.
-// v5.5: الداكن هو الافتراضي. مفتاح جديد حتى لا يبقى الزوار القدامى على الفاتح تلقائياً؛ من يختار الفاتح يُحفظ اختياره.
-try{var t=localStorage.getItem('drur_theme');document.documentElement.dataset.theme=t?JSON.parse(t):'dark'}catch(e){}
+// v5.6: لغة «دَفتر»: الفاتح افتراضي. يُحفظ الاختيار فقط عندما يضغط المستخدم زر الوضع (drur_th).
+try{var t=localStorage.getItem('drur_th');document.documentElement.dataset.theme=t?JSON.parse(t):'light'}catch(e){}

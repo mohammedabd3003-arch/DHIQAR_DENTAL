@@ -23,8 +23,10 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and errs.append(m.text))
     pg.goto(U); pg.wait_for_selector('#grid .card')
     # الهوية
-    ok(f'{tag}: الوضع الداكن افتراضي', pg.evaluate('document.documentElement.dataset.theme') == 'dark')
-    ok(f'{tag}: خلفية كحلية عميقة', pg.evaluate("getComputedStyle(document.body).backgroundColor") == 'rgb(7, 19, 28)')
+    ok(f'{tag}: الوضع الفاتح افتراضي (لغة دفتر)', pg.evaluate('document.documentElement.dataset.theme') == 'light')
+    ok(f'{tag}: خلفية دفتر الفاتحة', pg.evaluate("getComputedStyle(document.body).backgroundColor") == 'rgb(248, 250, 252)')
+    ok(f'{tag}: بطاقة البطل الكحلية', 'gradient' in pg.evaluate("getComputedStyle(document.querySelector('.hero > .wrap')).backgroundImage"))
+    if mob and vp['width'] <= 760: ok(f'{tag}: زر الوسط العائم', pg.locator('#bnav a.fab').count() == 1 and pg.get_attribute('#bnav a.fab', 'href') == '#/find')
     ok(f'{tag}: الشعار بعلامة السن', pg.locator('.brand .mark svg').count() == 1)
     ok(f'{tag}: لا زر رجوع في الرئيسية', pg.locator('#backBtn').is_hidden())
     ok(f'{tag}: عنوان «دليل المراجعين» واضح', 'دليل المراجعين' in pg.inner_text('.hero .eyebrow'))
@@ -79,8 +81,8 @@ with sync_playwright() as p:
     ok(f'{tag}: مفتاح الدخول/حساب جديد شبكة عمودين', pg.evaluate("getComputedStyle(document.querySelector('.seg')).display") == 'grid')
     # الفاتح يُحفظ
     pg.goto(U + '#/'); pg.wait_for_selector('#grid .card'); pg.click('#themeBtn'); pg.wait_for_timeout(200); pg.reload(); pg.wait_for_selector('#grid .card')
-    ok(f'{tag}: اختيار الوضع الفاتح يُحفظ', pg.evaluate('document.documentElement.dataset.theme') == 'light')
-    pg.screenshot(path=f'shots/v55_{tag}_light.png')
+    ok(f'{tag}: اختيار الوضع الداكن يُحفظ', pg.evaluate('document.documentElement.dataset.theme') == 'dark')
+    pg.screenshot(path=f'shots/v56_{tag}_dark.png')
     pg.click('#themeBtn'); pg.wait_for_timeout(200)
     ok(f'{tag}: لا أخطاء جافاسكربت', not errs, errs[:3])
     ctx.close()

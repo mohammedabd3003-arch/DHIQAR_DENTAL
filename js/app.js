@@ -15,13 +15,13 @@ import { pageTrack, pageMy } from './pages/booking.js';
 import { pageLogin, pageNewPass } from './pages/auth.js';
 import { pageWelcome, pageJoin, pageTrackLookup } from './pages/welcome.js';
 
-export const VERSION = '5.5.0';
+export const VERSION = '5.6.0';
 const cfg = window.BASMA_CONFIG || {};
 const LIVE = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
 S.api = LIVE ? Live(cfg) : Demo();
 
 /* ---------- السمة ---------- */
-function applyTheme(t) { document.documentElement.dataset.theme = t; store.set('drur_theme', t); const m = document.querySelector('meta[name=theme-color]'); m && m.setAttribute('content', t === 'light' ? '#F6F5F0' : '#07131C'); statusBar(t); const b = $('#themeBtn'); if (b) { b.innerHTML = t === 'light' ? IB.moon : IB.sun; b.setAttribute('aria-label', t === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'); } }
+function applyTheme(t, save) { document.documentElement.dataset.theme = t; if (save) store.set('drur_th', t); const m = document.querySelector('meta[name=theme-color]'); m && m.setAttribute('content', t === 'light' ? '#F8FAFC' : '#0B1220'); statusBar(t); const b = $('#themeBtn'); if (b) { b.innerHTML = t === 'light' ? IB.moon : IB.sun; b.setAttribute('aria-label', t === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'); } }
 
 /* ---------- التنقل ---------- */
 function nav() {
@@ -35,7 +35,11 @@ function nav() {
   $('#nav').innerHTML = L.map(([k, t], i) => `<a href="#/${k}" class="${on(k) ? 'on' : ''} ${i === L.length - 1 ? 'cta' : ''}" ${on(k) ? 'aria-current="page"' : ''}>${i === L.length - 1 ? IX.user : ''}${t}</a>`).join('');
   const short = { '': 'الأطباء', map: 'الخارطة', cases: 'الحالات', minute: 'دقيقة', admin: 'الإدارة', dash: 'لوحتي', login: 'دخول', my: 'حجوزاتي' };
   const BL = L.filter(([k]) => !(k === 'my' && L.some(x => x[0] === 'login')) && !(k === 'minute' && L.length > 5));
-  $('#bnav').innerHTML = BL.map(([k]) => `<a href="#/${k}" class="${on(k) ? 'on' : ''}" ${on(k) ? 'aria-current="page"' : ''}><i>${BI[k] || BI.dash}</i>${short[k]}</a>`).join('');
+  const items = BL.map(([k]) => `<a href="#/${k}" class="${on(k) ? 'on' : ''}" ${on(k) ? 'aria-current="page"' : ''}><i>${BI[k] || BI.dash}</i>${short[k]}</a>`);
+  // زر الوسط العائم (مثل «دَفتر»): الطبيب لمواعيده، الإدارة للوحتها، والبقية للبحث والحجز
+  const fab = S.role === 'doctor' ? ['#/dash/bookings', 'مواعيدي', 'calendarCheck'] : isStaff() ? ['#/admin', 'الإدارة', 'shield'] : ['#/find', 'ابحث واحجز', 'search'];
+  items.splice(Math.ceil(items.length / 2), 0, `<a href="${fab[0]}" class="fab" aria-label="${fab[1]}">${icon(fab[2])}</a>`);
+  $('#bnav').innerHTML = items.join('');
   // صفحة داخلية = ليست من أقسام الشريط السفلي: يظهر زر الرجوع ويختفي الشريط السفلي
   const root = r === '' || BL.some(([k]) => k === r), inner = !root && !(r === 'welcome' && navDepth() <= 1);
   $('#backBtn').hidden = !inner || r === 'welcome' && navDepth() <= 1; document.body.classList.toggle('inner', !root);
@@ -73,6 +77,10 @@ async function route() {
     switch (p[0]) {
       case '': if (!raw && !S.me && !store.get('drur_path', '')) return pageWelcome(); readQuery(qs); return await pageHome();
       case 'welcome': return pageWelcome();
+      case 'find': { // زر الوسط: افتح الدليل وركّز على البحث
+        history.replaceState(history.state, '', '#/'); await pageHome(); nav();
+        const q = $('#q'); if (q) { $('#dir')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => q.focus({ preventScroll: true }), 350); }
+        return; }
       case 'join': return pageJoin();
       case 'track': return pageTrackLookup(params);
       case 'cases': { const { pageCases } = await import('./pages/content.js'); return await pageCases(); }
@@ -121,9 +129,9 @@ function registerSW() {
 /* ---------- البداية ---------- */
 (async () => {
   try { initNative({ isModalOpen: () => $('#modal').classList.contains('on'), closeModal }); } catch (e) { console.error(e); }
-  applyTheme(store.get('drur_theme', 'dark'));
+  applyTheme(store.get('drur_th', 'light'));
   $('#brandMark').innerHTML = icon('tooth'); $('#backBtn').innerHTML = icon('back'); $('#backBtn').onclick = goBack;
-  $('#themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+  $('#themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', true);
   $('#bell').onclick = openBell;
   document.addEventListener('click', e => { if (e.target.closest('[data-reload]')) location.reload(); });
   $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
